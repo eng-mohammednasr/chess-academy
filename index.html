@@ -185,6 +185,7 @@
                 <select id="gameModeSelect">
                   <option value="ai" selected>ضد المدرب الذكي</option>
                   <option value="pvp">لاعب ضد لاعب (نفس الجهاز)</option>
+                  <option value="analysis">🔬 وضع التحليل الحر (Analysis Board)</option>
                   <option value="online">🌐 العب مع صاحبك (أونلاين لينك)</option>
                 </select>
               </label>
@@ -553,6 +554,16 @@
               <button class="filter-chip" data-filter="2">مبتدئ</button>
               <button class="filter-chip" data-filter="3">متوسط</button>
             </div>
+            <!-- Puzzle Rush (3 Lives, Timed Speedrun) -->
+            <div class="rush-bar" id="puzzleRushBar">
+              <button class="btn-tiny" id="btnStartRush" type="button" style="background:#f59e0b;color:#1f1300;">⚡ ابدأ Puzzle Rush (3 أرواح)</button>
+              <div class="rush-stats hidden" id="rushStats">
+                <span id="rushScoreText">✅ 0</span>
+                <span id="rushLivesText">❤️❤️❤️</span>
+                <span id="rushTimerText">⏱ 03:00</span>
+                <button class="btn-tiny ghost-tiny" id="btnStopRush" type="button">✖ إيقاف</button>
+              </div>
+            </div>
             <div class="puzzles-list" id="puzzlesList"></div>
           </div>
 
@@ -594,6 +605,14 @@
               <button class="btn-primary" id="btnStartPlacement">🚀 ابدأ الاختبار</button>
               <button class="btn-secondary hidden" id="btnNextPlacement">الموقف التالي ⬅️</button>
             </div>
+          </div>
+
+          <div class="panel-card" id="achievementsCard">
+            <div class="card-header">
+              <h3>🏆 إنجازاتك وشاراتك</h3>
+              <span class="mini-tag" id="achProgressTag">0 / 6</span>
+            </div>
+            <div class="ach-grid" id="achievementsGrid"></div>
           </div>
 
           <div class="panel-card" id="placementResultCard">

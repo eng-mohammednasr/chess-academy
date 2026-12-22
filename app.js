@@ -851,6 +851,7 @@
     state.xp += amount;
     $('playerXpText').textContent = state.xp;
     saveProgress();
+    if (window.__renderAchievements) window.__renderAchievements();
   }
 
   function setPlayerLevel(lvl, label) {
@@ -1144,7 +1145,9 @@
         ? 'صاحبك (أونلاين)'
         : (state.gameMode === 'pvp'
             ? 'لاعب 2'
-            : (selBot ? `${selBot.avatar} ${selBot.name} (${selBot.elo})` : `البوت (Elo ${state.aiRating})`));
+            : (state.gameMode === 'analysis'
+                ? 'تحليل حر (الأسود)'
+                : (selBot ? `${selBot.avatar} ${selBot.name} (${selBot.elo})` : `البوت (Elo ${state.aiRating})`)));
       const topName = (topIsWhite === (aiColor === 'w'))
         ? oppLabel
         : `أنت (${state.playerColor === 'w' ? 'الأبيض' : 'الأسود'})`;
@@ -1455,14 +1458,19 @@
     } else {
       state.clockW = 0; state.clockB = 0; state.clockInc = 0;
     }
-    state.playerColor = state.gameMode === 'pvp'
+    state.playerColor = (state.gameMode === 'pvp' || state.gameMode === 'analysis')
       ? 'w'
       : (state.gameMode === 'online' && state.onlineConnected ? state.playerColor : $('playerColorSelect').value);
     state.aiLevel = parseInt($('aiLevelSelect').value, 10);
     state.flipped = (state.gameMode === 'ai' || state.gameMode === 'online') && state.playerColor === 'b';
     if ($('aiLevelField')) $('aiLevelField').classList.toggle('hidden', state.gameMode !== 'ai');
-    if ($('playerColorField')) $('playerColorField').classList.toggle('hidden', state.gameMode === 'pvp');
+    if ($('playerColorField')) $('playerColorField').classList.toggle('hidden', state.gameMode === 'pvp' || state.gameMode === 'analysis');
     if ($('onlinePanelCard')) $('onlinePanelCard').classList.toggle('hidden', state.gameMode !== 'online');
+    if (state.gameMode === 'analysis') {
+      state.timeControl = '0';
+      if ($('timeControlSelect')) $('timeControlSelect').value = '0';
+      state.engineEnabled = true;
+    }
 
     state.selected = null;
     state.legalTargets = [];
@@ -1484,7 +1492,9 @@
     $('coachClassBadge').textContent = 'ابدأ اللعب';
     $('coachMoveLine').textContent = state.gameMode === 'pvp'
       ? 'وضع لاعبين على نفس الجهاز! الأبيض يبدأ أولاً، والمدرب سيحلل نقلاتكم.'
-      : 'اختر قطعة لتحركها، وسأحلل كل نقلة فوراً وأخبرك نوعها وسببها!';
+      : (state.gameMode === 'analysis'
+          ? '🔬 وضع التحليل الحر! حرّك الأبيض والأسود بحرية مع Stockfish 10 لدراسة أي فكرة.'
+          : 'اختر قطعة لتحركها، وسأحلل كل نقلة فوراً وأخبرك نوعها وسببها!');
     $('coachExplanation').textContent = 'نصيحة البداية: افتح ببيدق الوسط (e4 أو d4)، ثم طوّر الحصانين والفيلين، ثم بيّت الملك لحمايته.';
     $('coachBestBox').classList.add('hidden');
     $('gameStatusTag').textContent = 'المباراة جارية';
@@ -3020,6 +3030,7 @@
       }
       renderPuzzlesList();
       renderBoard();
+      if (window.__rushHook) window.__rushHook.onSolve();
     } else {
       playSound('err');
       state.game.undoMove();
@@ -3027,6 +3038,7 @@
       fb.textContent = `❌ ليست الأفضل! حاول مرة أخرى أو اضغط «تلميح».`;
       fb.classList.remove('hidden');
       renderBoard();
+      if (window.__rushHook) window.__rushHook.onMistake();
     }
   }
 
@@ -3948,6 +3960,94 @@
       const next = (state.activePuzzleIdx + 1) % PUZZLES.length;
       loadPuzzle(next);
     });
+
+    // ========= PUZZLE RUSH (3 LIVES, 03:00 TIMER) =========
+    const rush = { active: false, score: 0, lives: 3, secs: 180, timer: null, queue: [] };
+    function updateRushUI() {
+      if ($('rushStats')) $('rushStats').classList.toggle('hidden', !rush.active);
+      if ($('btnStartRush')) $('btnStartRush').classList.toggle('hidden', rush.active);
+      if ($('rushScoreText')) $('rushScoreText').textContent = `✅ ${rush.score}`;
+      if ($('rushLivesText')) $('rushLivesText').textContent = '❤️'.repeat(Math.max(0, rush.lives)) + '🖤'.repeat(Math.max(0, 3 - rush.lives));
+      const mm = Math.floor(Math.max(0, rush.secs) / 60);
+      const ss = String(Math.max(0, rush.secs) % 60).padStart(2, '0');
+      if ($('rushTimerText')) $('rushTimerText').textContent = `⏱ ${String(mm).padStart(2, '0')}:${ss}`;
+    }
+    function stopRush(showMsg = false) {
+      rush.active = false;
+      if (rush.timer) { clearInterval(rush.timer); rush.timer = null; }
+      updateRushUI();
+      if (showMsg) {
+        showBanner(`⚡ انتهى Puzzle Rush! نتيجتك: ${rush.score} لغز صحيح!`, '#f59e0b');
+        addXp(rush.score * 15);
+      }
+    }
+    function startRush() {
+      rush.active = true;
+      rush.score = 0;
+      rush.lives = 3;
+      rush.secs = 180;
+      rush.queue = PUZZLES.map((_, i) => i).sort(() => Math.random() - 0.5);
+      updateRushUI();
+      if (rush.queue.length) loadPuzzle(rush.queue.shift());
+      if (rush.timer) clearInterval(rush.timer);
+      rush.timer = setInterval(() => {
+        rush.secs--;
+        updateRushUI();
+        if (rush.secs <= 0) stopRush(true);
+      }, 1000);
+    }
+    window.__rushHook = {
+      onSolve: () => {
+        if (!rush.active) return;
+        rush.score++;
+        updateRushUI();
+        setTimeout(() => {
+          if (!rush.active) return;
+          if (!rush.queue.length) rush.queue = PUZZLES.map((_, i) => i).sort(() => Math.random() - 0.5);
+          loadPuzzle(rush.queue.shift());
+        }, 700);
+      },
+      onMistake: () => {
+        if (!rush.active) return;
+        rush.lives--;
+        updateRushUI();
+        if (rush.lives <= 0) stopRush(true);
+      }
+    };
+    if ($('btnStartRush')) $('btnStartRush').addEventListener('click', startRush);
+    if ($('btnStopRush')) $('btnStopRush').addEventListener('click', () => stopRush(false));
+
+    // ========= ACHIEVEMENTS =========
+    function renderAchievements() {
+      const grid = $('achievementsGrid');
+      const tag = $('achProgressTag');
+      if (!grid) return;
+      const doneTraps = LESSONS.filter(l => l.id.startsWith('trap-') && state.completedLessons.includes(l.id)).length;
+      const doneOps = LESSONS.filter(l => l.id.startsWith('op-') && state.completedLessons.includes(l.id)).length;
+      const totalTraps = LESSONS.filter(l => l.id.startsWith('trap-')).length;
+      const totalOps = LESSONS.filter(l => l.id.startsWith('op-')).length;
+      const list = [
+        { icon: '🧩', title: 'أول لغز', sub: 'حل لغز واحد', ok: state.solvedPuzzles.length >= 1 },
+        { icon: '🔥', title: 'قناص التكتيك', sub: 'حل 5 ألغاز', ok: state.solvedPuzzles.length >= 5 },
+        { icon: '!!', title: 'عقل بريلينت', sub: 'احصل على نقلة !!', ok: (state.playerCounts?.brilliant || 0) >= 1 || state.solvedPuzzles.some(id => String(id).startsWith('b')) },
+        { icon: '📖', title: 'بطل الافتتاحيات', sub: `أتمم ${Math.min(3, totalOps)} افتتاحيات`, ok: doneOps >= Math.min(3, totalOps) },
+        { icon: '🪤', title: 'صائد الفخاخ', sub: `أتمم ${Math.min(3, totalTraps)} فخاخ`, ok: doneTraps >= Math.min(3, totalTraps) },
+        { icon: '⭐', title: 'نجم الأكاديمية', sub: 'اجمع 300 XP', ok: state.xp >= 300 }
+      ];
+      const unlocked = list.filter(x => x.ok).length;
+      if (tag) tag.textContent = `${unlocked} / ${list.length}`;
+      grid.innerHTML = list.map(a => `
+        <div class="ach-badge ${a.ok ? 'unlocked' : ''}">
+          <div class="ach-icon">${a.icon}</div>
+          <div>
+            <div class="ach-title">${a.title}</div>
+            <div class="ach-sub">${a.sub}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+    window.__renderAchievements = renderAchievements;
+    renderAchievements();
 
     $('btnStartPlacement').addEventListener('click', startPlacement);
     $('btnNextPlacement').addEventListener('click', () => {

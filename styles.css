@@ -1848,6 +1848,69 @@ body.hide-coords .coord-file {
   flex-wrap: wrap;
 }
 
+/* Puzzle Rush Bar & Achievements Grid */
+.rush-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 9px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.10);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.rush-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #fef3c7;
+  direction: ltr;
+}
+
+.ach-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+
+.ach-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  opacity: 0.45;
+  transition: 0.18s ease;
+}
+
+.ach-badge.unlocked {
+  opacity: 1;
+  border-color: var(--gold);
+  background: rgba(245, 158, 11, 0.12);
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.16);
+}
+
+.ach-icon {
+  font-size: 20px;
+}
+
+.ach-title {
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.ach-sub {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
 .slide-piece-overlay {
   position: absolute;
   width: 12.5%;
