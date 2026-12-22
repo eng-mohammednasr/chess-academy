@@ -2769,6 +2769,11 @@
     state.selected = null;
     state.legalTargets = [];
     state.arrows = [];
+    // In Learn mode for Openings & Traps, immediately show the arrow for the next move!
+    if ((cat === 'openings' || cat === 'traps') && !state.lessonQuizMode && step.expected && step.expected[0]) {
+      const exp = step.expected[0];
+      state.arrows = [{ from: exp.slice(0, 2), to: exp.slice(2, 4), color: '#22c55e' }];
+    }
     state.badgeOverlay = null;
     hideBanner();
 
@@ -2855,6 +2860,12 @@
             $(ui.textId).textContent = state.lessonQuizMode
               ? `🧠 وضع اختبار الحفظ! العب النقلة ${nextStep + 1} من الذاكرة.`
               : ns.prompt;
+          }
+          // Auto-show green arrow for the next move when NOT in Quiz mode
+          state.arrows = [];
+          if ((cat === 'openings' || cat === 'traps') && !state.lessonQuizMode && ns.expected && ns.expected[0]) {
+            const nExp = ns.expected[0];
+            state.arrows = [{ from: nExp.slice(0, 2), to: nExp.slice(2, 4), color: '#22c55e' }];
           }
           renderBoard();
         }, 680);
