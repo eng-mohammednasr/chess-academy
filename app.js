@@ -3021,6 +3021,15 @@
     });
 
     $('btnUndo').addEventListener('click', undoLastTurn);
+    if ($('fullscreenToggleBtn')) {
+      $('fullscreenToggleBtn').addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      });
+    }
     if ($('btnThreats')) $('btnThreats').addEventListener('click', () => {
       if (state.showThreats) hideThreats();
       else renderThreats(true);

@@ -74,7 +74,7 @@ namespace ChessAcademy
                 if (edgePath != null)
                 {
                     string args = string.Format(
-                        "--app=\"{0}\" --window-size=1380,880 --user-data-dir=\"{1}\" --no-first-run --disable-extensions",
+                        "--app=\"{0}\" --start-fullscreen --user-data-dir=\"{1}\" --no-first-run --disable-extensions",
                         appUrl,
                         userDataDir
                     );

@@ -87,29 +87,52 @@
   }
 
   function eloToSkillAndTime(rating) {
-    const r = Math.max(100, Math.min(3500, Number(rating) || 1200));
-    // Map 100..3500 -> Skill Level 0..20
-    const skill = Math.round(((r - 100) / 3400) * 20);
-    let movetime = 120;
-    if (r >= 2600) movetime = 700;
-    else if (r >= 2000) movetime = 420;
-    else if (r >= 1500) movetime = 260;
-    else if (r >= 1000) movetime = 180;
-    else movetime = 90;
-    return { skill, movetime };
+    const r = Math.max(100, Math.min(3500, Number(rating) || 800));
+    if (r <= 400)  return { skill: 0,  depth: 1, movetime: 0,   multiPv: 5, blunderChance: 0.48 };
+    if (r <= 700)  return { skill: 1,  depth: 2, movetime: 0,   multiPv: 4, blunderChance: 0.25 };
+    if (r <= 1000) return { skill: 3,  depth: 3, movetime: 0,   multiPv: 3, blunderChance: 0.12 };
+    if (r <= 1400) return { skill: 6,  depth: 5, movetime: 140, multiPv: 2, blunderChance: 0.04 };
+    if (r <= 1800) return { skill: 10, depth: 7, movetime: 220, multiPv: 1, blunderChance: 0 };
+    if (r <= 2200) return { skill: 14, depth: 9, movetime: 360, multiPv: 1, blunderChance: 0 };
+    if (r <= 2800) return { skill: 18, depth: 12, movetime: 550, multiPv: 1, blunderChance: 0 };
+    return { skill: 20, depth: 14, movetime: 850, multiPv: 1, blunderChance: 0 };
   }
+
+  let pendingDifficultyCfg = null;
 
   function getBestMove(fen, rating, cb) {
     init();
     if (failed || !worker) { cb(null); return; }
     if (mode !== 'idle') send('stop');
-    mode = 'bestmove';
-    currentCallback = cb;
-    const { skill, movetime } = eloToSkillAndTime(rating);
-    send(`setoption name MultiPV value 1`);
-    send(`setoption name Skill Level value ${skill}`);
-    send(`position fen ${fen}`);
-    send(`go movetime ${movetime}`);
+    const cfg = eloToSkillAndTime(rating);
+    pendingDifficultyCfg = cfg;
+    activeTurn = fen.split(' ')[1] === 'b' ? 'b' : 'w';
+
+    if (cfg.multiPv > 1) {
+      // For lower Elo ratings, query multiple candidate lines and intentionally mix in weaker moves!
+      mode = 'multipv';
+      pvMap = {};
+      currentCallback = (pvList) => {
+        if (!pvList || !pvList.length) { cb(null); return; }
+        if (Math.random() < cfg.blunderChance && pvList.length >= 2) {
+          const pickIdx = Math.min(pvList.length - 1, 1 + Math.floor(Math.random() * (pvList.length - 1)));
+          cb(pvList[pickIdx].uci);
+        } else {
+          cb(pvList[0].uci);
+        }
+      };
+      send(`setoption name MultiPV value ${cfg.multiPv}`);
+      send(`setoption name Skill Level value ${cfg.skill}`);
+      send(`position fen ${fen}`);
+      send(cfg.movetime > 0 ? `go movetime ${cfg.movetime}` : `go depth ${cfg.depth}`);
+    } else {
+      mode = 'bestmove';
+      currentCallback = cb;
+      send(`setoption name MultiPV value 1`);
+      send(`setoption name Skill Level value ${cfg.skill}`);
+      send(`position fen ${fen}`);
+      send(`go movetime ${cfg.movetime}`);
+    }
   }
 
   function analyzeTopLines(fen, depth, multiPv, cb) {
