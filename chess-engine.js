@@ -545,6 +545,31 @@
       return false;
     }
 
+    hasMatingMaterial(color) {
+      // FIDE Article 6.9: Can this side deliver checkmate by any legal sequence?
+      // Lone K, or K + single N/B (without enemy non-king pieces? Even simpler: standard FIDE check:
+      // any pawn, rook, or queen, OR 2+ minor pieces can mate)
+      let pawns = 0, rooks = 0, queens = 0, knights = 0, bishops = 0;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = this.board[r][c];
+          if (!p || p.color !== color || p.type === 'k') continue;
+          if (p.type === 'p') pawns++;
+          else if (p.type === 'r') rooks++;
+          else if (p.type === 'q') queens++;
+          else if (p.type === 'n') knights++;
+          else if (p.type === 'b') bishops++;
+        }
+      }
+      if (pawns > 0 || rooks > 0 || queens > 0) return true;
+      if (bishops >= 2 || (bishops >= 1 && knights >= 1) || knights >= 2) return true;
+      return false;
+    }
+
+    isFivefold() {
+      return this.getRepetitionCount() >= 5;
+    }
+
     getRepetitionCount() {
       return this.positionCounts[this.positionKey()] || 0;
     }

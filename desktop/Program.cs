@@ -76,13 +76,25 @@ namespace ChessAcademy
             }
         }
 
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.F11)
+            {
+                ToggleFullscreen();
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
         private void ToggleFullscreen()
         {
             if (_isFullscreen)
             {
                 _isFullscreen = false;
-                FormBorderStyle = _prevBorder;
-                WindowState = _prevState;
+                FormBorderStyle = FormBorderStyle.Sizable;
+                WindowState = FormWindowState.Normal;
+                Size = new Size(1340, 860);
+                CenterToScreen();
             }
             else
             {
@@ -129,6 +141,19 @@ namespace ChessAcademy
                     _baseDir,
                     CoreWebView2HostResourceAccessKind.Allow
                 );
+
+                // Intercept F11 / fullscreen toggle button messages from JS
+                _webView.CoreWebView2.WebMessageReceived += (sender2, args2) =>
+                {
+                    try
+                    {
+                        if (args2.TryGetWebMessageAsString() == "toggle-fullscreen")
+                        {
+                            BeginInvoke((Action)ToggleFullscreen);
+                        }
+                    }
+                    catch { }
+                };
 
                 _webView.CoreWebView2.ContainsFullScreenElementChanged += (sender2, args2) =>
                 {

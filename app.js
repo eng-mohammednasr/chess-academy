@@ -1402,9 +1402,16 @@
         state.clockB = Math.max(0, state.clockB);
         state.clockOver = true;
         stopClock();
-        const winner = state.clockW <= 0 ? 'الأسود' : 'الأبيض';
-        showBanner(`⏰ انتهى الوقت! فاز ${winner}!`, '#ef4444');
-        playSound('blunder');
+        const winnerColor = state.clockW <= 0 ? 'b' : 'w';
+        const winner = winnerColor === 'w' ? 'الأبيض' : 'الأسود';
+        // FIDE Article 6.9: Timeout against opponent without mating material is a DRAW!
+        if (!state.game.hasMatingMaterial(winnerColor)) {
+          showBanner(`🤝 انتهى الوقت، لكن لا يملك ${winner} قطعاً كافية للمات — تعادل (قاعدة FIDE)!`, '#f59e0b');
+          playSound('book');
+        } else {
+          showBanner(`⏰ انتهى الوقت! فاز ${winner}!`, '#ef4444');
+          playSound('blunder');
+        }
       }
       updateClockUI();
     }, 100);
@@ -3116,7 +3123,9 @@
     $('btnUndo').addEventListener('click', undoLastTurn);
     if ($('fullscreenToggleBtn')) {
       $('fullscreenToggleBtn').addEventListener('click', () => {
-        if (!document.fullscreenElement) {
+        if (window.chrome && window.chrome.webview) {
+          window.chrome.webview.postMessage('toggle-fullscreen');
+        } else if (!document.fullscreenElement) {
           document.documentElement.requestFullscreen?.().catch(() => {});
         } else {
           document.exitFullscreen?.().catch(() => {});
@@ -3211,6 +3220,17 @@
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
       const k = e.key.toLowerCase();
+      if (e.key === 'F11') {
+        e.preventDefault();
+        if (window.chrome && window.chrome.webview) {
+          window.chrome.webview.postMessage('toggle-fullscreen');
+        } else if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+        return;
+      }
       if (e.key === 'Escape') {
         clearPremoves();
         state.selected = null; state.legalTargets = []; renderBoard();
