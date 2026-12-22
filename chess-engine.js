@@ -112,7 +112,28 @@
 
     positionKey() {
       const f = this.fen().split(' ');
-      return f.slice(0, 4).join(' ');
+      const boardPart = f[0];
+      const turnPart = f[1];
+      const castPart = f[2];
+      // FIDE rule: en passant square only distinguishes positions if an enemy pawn can ACTUALLY capture it legally
+      let epPart = '-';
+      if (this.epSquare) {
+        const ep = this.epSquare;
+        const capRow = this.turn === 'w' ? ep.r + 1 : ep.r - 1;
+        for (const dc of [-1, 1]) {
+          const pc = this.get(capRow, ep.c + dc);
+          if (pc && pc.color === this.turn && pc.type === 'p') {
+            const st = this._applyRaw({ fromR: capRow, fromC: ep.c + dc, toR: ep.r, toC: ep.c, piece: 'p', color: this.turn, captured: 'p', ep: true });
+            const legalEp = !this.inCheck(this.turn === 'w' ? 'b' : 'w');
+            this._undoRaw(st);
+            if (legalEp) {
+              epPart = rcToSq(ep.r, ep.c);
+              break;
+            }
+          }
+        }
+      }
+      return `${boardPart} ${turnPart} ${castPart} ${epPart}`;
     }
 
     _recordPosition() {
@@ -516,27 +537,30 @@
       }
       if (pieces.length === 0) return true;
       if (pieces.length === 1 && (pieces[0].type === 'n' || pieces[0].type === 'b')) return true;
-      if (pieces.length === 2 &&
-          pieces[0].type === 'b' && pieces[1].type === 'b' &&
-          pieces[0].color !== pieces[1].color) {
-        const s0 = (pieces[0].r + pieces[0].c) % 2;
-        const s1 = (pieces[1].r + pieces[1].c) % 2;
-        if (s0 === s1) return true;
+      // All remaining pieces are bishops on the same square color (FIDE dead position)
+      if (pieces.length >= 2 && pieces.every(p => p.type === 'b')) {
+        const firstColor = (pieces[0].r + pieces[0].c) % 2;
+        if (pieces.every(p => (p.r + p.c) % 2 === firstColor)) return true;
       }
       return false;
     }
 
+    getRepetitionCount() {
+      return this.positionCounts[this.positionKey()] || 0;
+    }
+
     isThreefold() {
-      return (this.positionCounts[this.positionKey()] || 0) >= 3;
+      return this.getRepetitionCount() >= 3;
     }
 
     getStatus() {
       if (this.isCheckmate()) return { over: true, type: 'checkmate', winner: opp(this.turn) };
       if (this.isStalemate()) return { over: true, type: 'stalemate', winner: null };
+      if (this.halfmove >= 150) return { over: true, type: 'seventyfive', winner: null };
       if (this.halfmove >= 100) return { over: true, type: 'fifty', winner: null };
       if (this.isInsufficientMaterial()) return { over: true, type: 'insufficient', winner: null };
       if (this.isThreefold()) return { over: true, type: 'repetition', winner: null };
-      return { over: false, type: this.inCheck() ? 'check' : 'playing', winner: null };
+      return { over: false, type: this.inCheck() ? 'check' : 'playing', winner: null, repetitions: this.getRepetitionCount(), halfmove: this.halfmove };
     }
 
     getCapturedPieces() {

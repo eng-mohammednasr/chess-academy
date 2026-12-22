@@ -1721,7 +1721,18 @@
 
   function checkGameEnd() {
     const st = state.game.getStatus();
-    if (!st.over) return false;
+    if (!st.over) {
+      // Live FIDE draw warnings before the game ends!
+      if (state.view === 'play') {
+        if (st.repetitions === 2) {
+          showBanner('⚠️ تحذير: تكرر نفس الموقف مرتين (2/3) — إذا تكرر مرة ثالثة تُحسب تعادل!', '#f59e0b');
+        } else if (st.halfmove >= 80) {
+          const movesNoPawn = Math.floor(st.halfmove / 2);
+          showBanner(`⏳ قاعدة الـ 50 نقلة بدون أكل أو حركة بيدق: ${movesNoPawn}/50`, '#f59e0b');
+        }
+      }
+      return false;
+    }
     $('gameStatusTag').textContent = 'انتهت المباراة';
     let resultLabel = 'تعادل';
     if (st.type === 'checkmate') {
@@ -1730,7 +1741,17 @@
       showBanner(userWon ? '🏆 مبروك! كش مات — أنت الفائز!' : '😔 كش مات! حاول مرة أخرى وتعلّم من أخطائك.', userWon ? '#22c55e' : '#ef4444');
       if (userWon) { playSound('brilliant'); addXp(40); }
     } else if (st.type === 'stalemate') {
-      showBanner('🤝 تعادل (خنق الملك / Stalemate)', '#f59e0b');
+      resultLabel = 'تعادل (خنق الملك)';
+      showBanner('🤝 تعادل — خنق الملك (Stalemate)! لا توجد نقلة قانونية بدون كش.', '#f59e0b');
+    } else if (st.type === 'repetition') {
+      resultLabel = 'تعادل (تكرار 3 مرات)';
+      showBanner('🤝 تعادل — تكرار نفس الموقف 3 مرات (Threefold Repetition)!', '#f59e0b');
+    } else if (st.type === 'fifty' || st.type === 'seventyfive') {
+      resultLabel = 'تعادل (50 نقلة)';
+      showBanner('🤝 تعادل — قاعدة الـ 50 نقلة بدون أكل قطعة أو حركة بيدق!', '#f59e0b');
+    } else if (st.type === 'insufficient') {
+      resultLabel = 'تعادل (نقص قطع)';
+      showBanner('🤝 تعادل — عدم كفاية القطع لتنفيذ كش مات (Insufficient Material)!', '#f59e0b');
     } else {
       showBanner('🤝 انتهت المباراة بالتعادل!', '#f59e0b');
     }
