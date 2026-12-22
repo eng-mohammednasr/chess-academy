@@ -362,7 +362,7 @@
   LESSONS.push(
     {
       id: 'op-italian',
-      title: '📖 الافتتاح الإيطالي الكامل',
+      title: '📖 الافتتاح الإيطالي (Italian Game)',
       sub: 'من النقلة 1 للتبييت • 4 نقلات',
       startFen: START_FEN_STR,
       steps: [
@@ -398,7 +398,7 @@
     },
     {
       id: 'op-ruylopez',
-      title: '📖 افتتاح روي لوبيز الكامل',
+      title: '📖 افتتاح روي لوبيز الإسباني (Ruy Lopez)',
       sub: 'من النقلة 1 للتبييت • 5 نقلات',
       startFen: START_FEN_STR,
       steps: [
@@ -441,7 +441,7 @@
     },
     {
       id: 'op-london',
-      title: '📖 نظام لندن الكامل',
+      title: '📖 نظام لندن (London System)',
       sub: 'من النقلة 1 للتشكيل الصلب • 5 نقلات',
       startFen: START_FEN_STR,
       steps: [
@@ -484,7 +484,7 @@
     },
     {
       id: 'trap-legal',
-      title: '🪤 فخ ليغال الكامل (لحد المات!)',
+      title: '🪤 فخ ليغال الكامل (Legal\'s Trap — لحد Nd5#)',
       sub: 'من النقلة 1 لـ Nd5# • 7 نقلات',
       startFen: START_FEN_STR,
       steps: [
@@ -541,8 +541,8 @@
     },
     {
       id: 'trap-friedliver',
-      title: '🪤 فخ الكبد المقلي الكامل (Fried Liver)',
-      sub: 'من النقلة 1 للتضحية Nxf7!! • 6 نقلات',
+      title: '🪤 فخ الكبد المقلي (Fried Liver Attack)',
+      sub: 'بالأبيض • من النقلة 1 للتضحية والضغط • 8 نقلات',
       startFen: START_FEN_STR,
       steps: [
         {
@@ -584,14 +584,28 @@
           prompt: 'النقلة 6 (!!): ضحِّ بالحصان واضرب f7 لتدمير دفاع ملكه!',
           hint: 'العب g5 → f7 (Nxf7!!).',
           expected: ['g5f7'],
+          reply: 'e8f7',
+          success: 'الأسود قبل التضحية وأكل Kxf7!'
+        },
+        {
+          prompt: 'النقلة 7 (!!): اخرج بالوزير d1 → f3 مع كش وهجوم على الحصان d5!',
+          hint: 'العب d1 → f3 (Qf3+!).',
+          expected: ['d1f3'],
+          reply: 'f7e6',
+          success: 'الملك مجبر يحمي الحصان من المربع المكشوف e6!'
+        },
+        {
+          prompt: 'النقلة 8: زِد الضغط على الحصان d5 المربوط بالحصان b1 → c3!',
+          hint: 'العب b1 → c3 (Nc3!).',
+          expected: ['b1c3'],
           reply: null,
-          success: '🏆 أسطوري! ضربت فخ الكبد المقلي الكامل بإيدك! تهاجم الوزير والقلعة معاً!'
+          success: '🏆 أسطوري! ضربت هجوم الكبد المقلي الكامل (Fried Liver Attack) — الحصان d5 سيسقط والملك الأسود مكشوف تماماً!'
         }
       ]
     },
     {
       id: 'trap-scholar-full',
-      title: '🪤 فخ مات الراعي الكامل (4 نقلات)',
+      title: '🪤 فخ مات الراعي (Scholar\'s Mate — 4 نقلات)',
       sub: 'من النقلة 1 لكش مات! • 4 نقلات',
       startFen: START_FEN_STR,
       steps: [
@@ -628,7 +642,7 @@
     // ===== BLACK DEFENSES (Play as Black from Move 1!) =====
     {
       id: 'op-sicilian',
-      title: '📖 الدفاع الصقلي (بالأسود)',
+      title: '📖 الدفاع الصقلي (Sicilian Defense)',
       sub: 'أشهر رد ضد e4 • 4 نقلات',
       startFen: START_FEN_STR,
       playAs: 'b',
@@ -642,7 +656,7 @@
     },
     {
       id: 'op-french',
-      title: '📖 الدفاع الفرنسي (بالأسود)',
+      title: '📖 الدفاع الفرنسي (French Defense)',
       sub: 'صلب ومضمون • 3 نقلات',
       startFen: START_FEN_STR,
       playAs: 'b',
@@ -655,7 +669,7 @@
     },
     {
       id: 'op-carokann',
-      title: '📖 دفاع كارو-كان (بالأسود)',
+      title: '📖 دفاع كارو-كان (Caro-Kann Defense)',
       sub: 'آمن جداً للمبتدئين • 4 نقلات',
       startFen: START_FEN_STR,
       playAs: 'b',
@@ -670,7 +684,7 @@
     // ===== FAMOUS BLACK TRAPS (Play as Black from Move 1 to Checkmate!) =====
     {
       id: 'trap-blackburne',
-      title: '🪤 فخ بلاكبيرن الكامل (بالأسود لحد المات!)',
+      title: '🪤 فخ بلاكبيرن (Blackburne Shilling Gambit — لحد Nf3#)',
       sub: 'من النقلة 1 لـ Nf3# • 7 نقلات',
       startFen: START_FEN_STR,
       playAs: 'b',
@@ -687,7 +701,7 @@
     },
     {
       id: 'trap-englund',
-      title: '🪤 فخ إنجلوند الكامل (بالأسود لحد Qc1#)',
+      title: '🪤 فخ إنجلوند (Englund Gambit Trap — لحد Qc1#)',
       sub: 'ضد d4 • 8 نقلات',
       startFen: START_FEN_STR,
       playAs: 'b',
@@ -705,7 +719,7 @@
     },
     {
       id: 'trap-scholar-def',
-      title: '🛡️ دافع ضد مات الراعي (بالأسود)',
+      title: '🛡️ الدفاع ضد مات الراعي (Scholar\'s Mate Defense)',
       sub: 'دفاع عملي • 3 نقلات',
       startFen: START_FEN_STR,
       playAs: 'b',
@@ -1080,8 +1094,8 @@
     },
     {
       id: 'trap-stafford',
-      title: '🪤 فخ ستافورد (Stafford Gambit)',
-      sub: 'بالأسود • هجوم خطير وسريع • 4 نقلات',
+      title: '🪤 فخ ستافورد الكامل (Stafford Gambit — لحد Bg4#)',
+      sub: 'بالأسود • تضحية الوزير!! لحد المات • 8 نقلات',
       startFen: START_FEN_STR,
       playAs: 'b',
       openingOppMove: 'e2e4',
@@ -1090,13 +1104,16 @@
         { prompt: 'العب دفاع بيتروف g8 → f6.', hint: 'g8 → f6', expected: ['g8f6'], reply: 'f3e5', success: 'الأبيض أكل Nxe5.' },
         { prompt: 'التضحية (Stafford Gambit!!): طوّر الحصان b8 → c6 واترك بيدق e5!', hint: 'b8 → c6', expected: ['b8c6'], reply: 'e5c6', success: 'الأبيض أكل Nxc6!' },
         { prompt: 'أعد الأكل بالبيدق d7 → c6 (افتح طريق الفيل والوزير للهجوم!).', hint: 'd7 → c6', expected: ['d7c6'], reply: 'd2d3', success: 'الأبيض لعب d3 — اخرج بالفيل Bc5!' },
-        { prompt: 'اضرب نقطة الضعف f2 بالفيل f8 → c5!', hint: 'f8 → c5', expected: ['f8c5'], reply: null, success: '🏆 أتقنت بداية فخ ستافورد الشهير (Stafford Gambit)!' }
+        { prompt: 'اضرب نقطة الضعف f2 بالفيل f8 → c5!', hint: 'f8 → c5', expected: ['f8c5'], reply: 'c1g5', success: 'الأبيض ربط الحصان Bg5?? ووقع في الفخ!' },
+        { prompt: 'تضحية الوزير الأسطورية!! كُل بيدق e4 بالحصان f6 → e4 (Nxe4!!).', hint: 'f6 → e4', expected: ['f6e4'], reply: 'g5d8', success: 'الأبيض طمع وأكل وزيرك Bxd8?? — الآن المات في نقلتين!' },
+        { prompt: 'وجّه كش قاتل بالفيل c5 → f2+ (Bxf2+!!).', hint: 'c5 → f2', expected: ['c5f2'], reply: 'e1e2', success: 'الملك مجبر يهرب إلى e2!' },
+        { prompt: 'كش مات!! انزل بالفيل c8 → g4# (Bg4#!!)!', hint: 'c8 → g4', expected: ['c8g4'], reply: null, success: '🏆 كش مات!! نفّذت فخ ستافورد الكامل بالأسود: Nxe4!! Bxd8?? Bxf2+ Ke2 Bg4#!' }
       ]
     },
     {
       id: 'trap-fishingpole',
-      title: '🪤 فخ سنارة الصيد (Fishing Pole Trap)',
-      sub: 'بالأسود • ضد روي لوبيز • 5 نقلات',
+      title: '🪤 فخ سنارة الصيد الكامل (Fishing Pole Trap — لحد Qh1#)',
+      sub: 'بالأسود • ضد روي لوبيز لحد المات • 9 نقلات',
       startFen: START_FEN_STR,
       playAs: 'b',
       openingOppMove: 'e2e4',
@@ -1106,7 +1123,10 @@
         { prompt: 'طوّر الحصان g8 → f6.', hint: 'g8 → f6', expected: ['g8f6'], reply: 'e1g1', success: 'الأبيض بيّت O-O.' },
         { prompt: 'ارمِ السنارة! اقفز بالحصان f6 → g4.', hint: 'f6 → g4', expected: ['f6g4'], reply: 'h2h3', success: 'الأبيض طرد حصانك بـ h3!' },
         { prompt: 'الطُعم!! ادفع البيدق h7 → h5 واترك الحصان g4 مكشوفاً!', hint: 'h7 → h5', expected: ['h7h5'], reply: 'h3g4', success: 'الأبيض بلع الطُعم hxg4?? — افتح العمود h!' },
-        { prompt: 'كُل البيدق g4 بالبيدق h5 (h5 → g4) وافتح عمود المات للقلعة h8!', hint: 'h5 → g4', expected: ['h5g4'], reply: null, success: '🏆 أسطوري!! فخ سنارة الصيد (Fishing Pole Trap) — الآن هجومك على العمود h قاتل!' }
+        { prompt: 'كُل البيدق g4 بالبيدق h5 (h5 → g4) وافتح عمود المات للقلعة h8!', hint: 'h5 → g4', expected: ['h5g4'], reply: 'f3e1', success: 'الأبيض تراجع بالحصان Ne1?? — انقض بالوزير Qh4!' },
+        { prompt: 'ارفع الوزير d8 → h4 مهدداً Qh2# و Qh1#!', hint: 'd8 → h4', expected: ['d8h4'], reply: 'f2f3', success: 'الأبيض حاول يهرب بـ f3 — اقفل الطريق بالبيدق g4 → g3!' },
+        { prompt: 'ادفع البيدق g4 → g3 لحصار الملك الأبيض!', hint: 'g4 → g3', expected: ['g4g3'], reply: 'f3f4', success: 'انتهت اللعبة! وجّه كش مات Qh1#!' },
+        { prompt: 'كش مات!! انزل بالوزير h4 → h1# (Qh1#!!)!', hint: 'h4 → h1', expected: ['h4h1'], reply: null, success: '🏆 كش مات أسطورية!! نفّذت فخ سنارة الصيد الكامل بالأسود: Qh1#!' }
       ]
     }
   );
