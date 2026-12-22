@@ -1,4 +1,7 @@
 .userdata/
+desktop/bin/
+desktop/obj/
+desktop/publish/
 setup/_stage/
 setup/payload.zip
 *.log
