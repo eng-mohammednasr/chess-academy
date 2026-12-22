@@ -393,7 +393,9 @@
       showMoveEval: true,
       showEnginePanel: true,
       showEvalBar: true,
-      showEvalGraph: true
+      showEvalGraph: true,
+      showCoords: true,
+      moveAnim: true
     };
   }
 
@@ -422,6 +424,8 @@
         showEnginePanel: state.showEnginePanel,
         showEvalBar: state.showEvalBar,
         showEvalGraph: state.showEvalGraph,
+        showCoords: state.showCoords,
+        moveAnim: state.moveAnim,
         aiRating: state.aiRating,
         selectedBotId: state.selectedBotId,
         engineKind: state.engineKind
@@ -524,7 +528,10 @@
     showMoveEval: saved.showMoveEval !== undefined ? saved.showMoveEval : true,
     showEnginePanel: saved.showEnginePanel !== undefined ? saved.showEnginePanel : true,
     showEvalBar: saved.showEvalBar !== undefined ? saved.showEvalBar : true,
-    showEvalGraph: saved.showEvalGraph !== undefined ? saved.showEvalGraph : true
+    showEvalGraph: saved.showEvalGraph !== undefined ? saved.showEvalGraph : true,
+    showCoords: saved.showCoords !== undefined ? saved.showCoords : true,
+    moveAnim: saved.moveAnim !== undefined ? saved.moveAnim : true,
+    puzzleStep: 0
   };
 
   // ========= OFFLINE BOTS & TOP-10 LEGENDS ROSTER =========
@@ -1789,6 +1796,7 @@
 
   // ========= SLIDING ANIMATION, DAILY GOAL, ARCHIVE, RETRY MISTAKES =========
   function animatePieceSlide(move) {
+    if (!state.moveAnim) return;
     try {
       const container = document.querySelector('.board-container');
       if (!container || !move) return;
@@ -2928,12 +2936,15 @@
     });
   }
 
+  let puzzleAutoTimer = null;
   function loadPuzzle(idx) {
+    if (puzzleAutoTimer) { clearTimeout(puzzleAutoTimer); puzzleAutoTimer = null; }
     state.activePuzzleIdx = idx;
     state.puzzleDoneCurrent = false;
+    state.puzzleStep = 0;
     const p = PUZZLES[idx];
     state.game = new ChessGame(p.fen);
-    state.flipped = false;
+    state.flipped = state.game.turn === 'b';
     state.selected = null;
     state.legalTargets = [];
     state.lastMove = null;
@@ -2954,27 +2965,58 @@
     const p = PUZZLES[state.activePuzzleIdx];
     const uciFull = rcToSq(fromR, fromC) + rcToSq(toR, toC) + (promo || '');
     const uciBase = rcToSq(fromR, fromC) + rcToSq(toR, toC);
-    const ok = p.expected.includes(uciFull) || p.expected.includes(uciBase);
+    const curStepObj = (state.puzzleStep === 1 && p.followup) ? p.followup : p;
+    const ok = curStepObj.expected.includes(uciFull) || curStepObj.expected.includes(uciBase);
 
     const move = state.game.makeMove(fromR, fromC, toR, toC, promo || 'q');
     if (!move) return;
     const fb = $('puzzleFeedbackBox');
 
     if (ok) {
-      state.puzzleDoneCurrent = true;
       state.lastMove = move;
-      state.badgeOverlay = { sq: move.to, symbol: '!!', color: '#14b8a6' };
+      state.arrows = [];
+      animatePieceSlide(move);
+
+      // If this puzzle has a continuation (auto opponent reply + followup checkmate), play it through!
+      if (state.puzzleStep === 0 && p.reply && p.followup) {
+        state.badgeOverlay = { sq: move.to, symbol: '!!', color: '#14b8a6' };
+        fb.className = 'lesson-feedback ok';
+        fb.textContent = '🔥 نقلة عبقرية! شاهد رد الخصم وأكمل الضربة القاضية!';
+        fb.classList.remove('hidden');
+        playSound('brilliant');
+        renderBoard();
+
+        const curIdx = state.activePuzzleIdx;
+        puzzleAutoTimer = setTimeout(() => {
+          if (state.activePuzzleIdx !== curIdx || state.view !== 'puzzles') return;
+          const rf = sqToRc(p.reply.slice(0, 2)), rt = sqToRc(p.reply.slice(2, 4));
+          const rm = state.game.makeMove(rf.r, rf.c, rt.r, rt.c, p.reply[4] || 'q');
+          if (rm) {
+            animatePieceSlide(rm);
+            state.lastMove = rm;
+            state.badgeOverlay = null;
+            playSound(rm.captured ? 'capture' : 'move');
+          }
+          state.puzzleStep = 1;
+          $('puzzlePromptText').textContent = p.followup.prompt;
+          renderBoard();
+        }, 620);
+        return;
+      }
+
+      state.puzzleDoneCurrent = true;
+      state.badgeOverlay = { sq: move.to, symbol: move.isCheckmate ? '★' : '!!', color: move.isCheckmate ? '#22c55e' : '#14b8a6' };
       fb.className = 'lesson-feedback ok';
       fb.textContent = `🎉 إجابة صحيحة! ${p.explain}`;
       fb.classList.remove('hidden');
-      playSound('brilliant');
+      playSound(move.isCheckmate ? 'checkmate' : 'brilliant');
       if (!state.solvedPuzzles.includes(p.id)) {
         state.solvedPuzzles.push(p.id);
-        addXp(p.diff === 'brilliant' ? 60 : 25 * p.diff);
+        addXp(p.diff === 'brilliant' ? 60 : 25 * (Number(p.diff) || 2));
         recordDailyProgress();
       }
       if (p.diff === 'brilliant' && state.voiceLang === 'en') {
-        playOfflineClip(state.coachId, 'brilliant', 'OH MY GOODNESS! What a brilliant sacrifice!', false);
+        playOfflineClip(state.coachId, move.isCheckmate ? 'checkmate' : 'brilliant', 'OH MY GOODNESS! What a brilliant sacrifice!', false);
       }
       renderPuzzlesList();
       renderBoard();
@@ -2990,13 +3032,47 @@
 
   function showPuzzleHint() {
     const p = PUZZLES[state.activePuzzleIdx];
-    const exp = p.expected[0];
+    const curStepObj = (state.puzzleStep === 1 && p.followup) ? p.followup : p;
+    const exp = curStepObj.expected[0];
     state.arrows = [{ from: exp.slice(0, 2), to: exp.slice(2, 4), color: '#22c55e' }];
     const fb = $('puzzleFeedbackBox');
     fb.className = 'lesson-feedback info';
-    fb.textContent = `💡 تلميح: ${p.hint}`;
+    fb.textContent = `💡 تلميح: ${curStepObj.hint}`;
     fb.classList.remove('hidden');
     renderArrows();
+  }
+
+  function playFenAgainstBot(fenStr, label) {
+    try {
+      const test = new ChessGame(fenStr);
+      if (!test.findKing('w') || !test.findKing('b')) {
+        alert('كود FEN غير صالح.');
+        return;
+      }
+      stopClock();
+      state.gameMode = 'ai';
+      if ($('gameModeSelect')) $('gameModeSelect').value = 'ai';
+      switchView('play');
+      state.game = test;
+      state.playerColor = test.turn;
+      state.flipped = test.turn === 'b';
+      state.moveRecords = [];
+      state.reviewIdx = null;
+      state.selected = null;
+      state.legalTargets = [];
+      state.arrows = [];
+      state.badgeOverlay = null;
+      state.onlineGameEnded = false;
+      updateOpeningBadge();
+      applyAssistantVisibility();
+      renderMoveHistory();
+      renderEvalGraph();
+      renderBoard();
+      updateEnginePanel();
+      showBanner(`🤖 تلعب «${label}» ضد البوت (Elo ${state.aiRating})!`, '#22c55e');
+    } catch (_) {
+      alert('تعذّر تشغيل هذا الموقف ضد البوت.');
+    }
   }
 
   // ========= PLACEMENT QUIZ =========
@@ -3841,6 +3917,33 @@
     });
 
     $('btnPuzzleHint').addEventListener('click', showPuzzleHint);
+    if ($('btnPuzzlePlayBot')) $('btnPuzzlePlayBot').addEventListener('click', () => {
+      const p = PUZZLES[state.activePuzzleIdx];
+      if (p) playFenAgainstBot(p.fen, p.title);
+    });
+    if ($('btnPlayModVsBot')) $('btnPlayModVsBot').addEventListener('click', () => {
+      const fen = ($('mpFen') && $('mpFen').value.trim()) || state.game.fen();
+      const title = ($('mpTitle') && $('mpTitle').value.trim()) || 'موقفك المخصص';
+      playFenAgainstBot(fen, title);
+    });
+    if ($('btnToggleCoords')) {
+      document.body.classList.toggle('hide-coords', !state.showCoords);
+      $('btnToggleCoords').classList.toggle('active-opt', state.showCoords);
+      $('btnToggleCoords').addEventListener('click', () => {
+        state.showCoords = !state.showCoords;
+        document.body.classList.toggle('hide-coords', !state.showCoords);
+        $('btnToggleCoords').classList.toggle('active-opt', state.showCoords);
+        saveProgress();
+      });
+    }
+    if ($('btnToggleAnim')) {
+      $('btnToggleAnim').classList.toggle('active-opt', state.moveAnim);
+      $('btnToggleAnim').addEventListener('click', () => {
+        state.moveAnim = !state.moveAnim;
+        $('btnToggleAnim').classList.toggle('active-opt', state.moveAnim);
+        saveProgress();
+      });
+    }
     $('btnPuzzleNext').addEventListener('click', () => {
       const next = (state.activePuzzleIdx + 1) % PUZZLES.length;
       loadPuzzle(next);

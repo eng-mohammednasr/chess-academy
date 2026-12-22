@@ -152,15 +152,20 @@
           </div>
           <button class="btn-ghost" id="btnClearArrows" title="مسح كل الأسهم والتحديدات">🧹 مسح</button>
           <select id="boardThemeSelect" class="mini-select" title="تغيير لون الرقعة">
-            <option value="green">🟩 أخضر</option>
-            <option value="wood">🟫 خشبي</option>
-            <option value="blue">🟦 أزرق</option>
+            <option value="green">🟩 أخضر (Classic)</option>
+            <option value="wood">🟫 خشبي (Wood)</option>
+            <option value="blue">🟦 أزرق (Blue)</option>
+            <option value="purple">🟪 بنفسجي (Royal)</option>
+            <option value="slate">⬛ رمادي (Slate)</option>
+            <option value="emerald">💠 زمردي (Emerald)</option>
           </select>
           <select id="pieceStyleSelect" class="mini-select" title="شكل القطع">
             <option value="staunton">♟️ Staunton</option>
             <option value="neo">✨ Neo</option>
             <option value="classic">👑 Bold</option>
           </select>
+          <button class="btn-tiny ghost-tiny active-opt" id="btnToggleCoords" type="button" title="إظهار أو إخفاء الأرقام والحروف على الرقعة">123</button>
+          <button class="btn-tiny ghost-tiny active-opt" id="btnToggleAnim" type="button" title="تشغيل أو إيقاف حركة انزلاق القطع">✨ حركة</button>
           <span class="arrows-tip">كليك يمين + سحب لرسم سهم • H تلميح • T تهديدات • F قلب</span>
         </div>
       </section>
@@ -565,6 +570,7 @@
             <div class="lesson-feedback hidden" id="puzzleFeedbackBox"></div>
             <div class="btn-row">
               <button class="btn-secondary" id="btnPuzzleHint">💡 تلميح</button>
+              <button class="btn-secondary" id="btnPuzzlePlayBot" title="العب هذا اللغز أو موقفك المخصص ضد أي بوت / Stockfish!">🤖 العبه ضد بوت</button>
               <button class="btn-primary" id="btnPuzzleNext">اللغز التالي ⬅️</button>
             </div>
           </div>
@@ -639,6 +645,7 @@
               <input class="mod-input" id="mpPrompt" placeholder="السؤال / المطلوب من اللاعب" />
               <input class="mod-input" id="mpHint" placeholder="تلميح اختياري" />
               <button class="btn-primary" id="btnSavePuzzleMod">💾 إضافة اللغز كمود</button>
+              <button class="btn-secondary" id="btnPlayModVsBot" type="button">🤖 العبه فوراً ضد البوت</button>
             </div>
 
             <!-- Mod Creator: Coach -->

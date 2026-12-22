@@ -885,14 +885,16 @@
   PUZZLES.push(
     {
       id: 'b1',
-      title: '!! تضحية الوزير — مات الصف الأخير',
+      title: '!! تضحية الوزير — مات الصف الأخير (Back-Rank Sac)',
       diff: 'brilliant',
       diffLabel: '!! بريلينت',
       fen: 'r5k1/5ppp/8/8/8/8/4Q3/4R1K1 w - - 0 1',
-      prompt: '!! بريلينت: ضحِّ بالوزير لإجبار قلعة الأسود على ترك الصف الأخير، ثم وجّه كش مات بالقلعة!',
-      hint: 'حرّك الوزير e2 إلى المربع e8 بكش! (Qe8+!! ثم Rxe8 Rxe8#)',
+      prompt: '!! بريلينت: ضحِّ بالوزير لإجبار قلعة الأسود على ترك الصف الأخير، ثم كمّل الكش مات بالقلعة!',
+      hint: 'حرّك الوزير e2 → e8 بكش!',
       expected: ['e2e8'],
-      explain: 'يا سلام!! تضحية وزير عبقرية (Qe8+!!). القلعة السوداء مجبرة على الأكل Rxe8، وبعدها تنزل قلعتك Rxe8# كش مات!'
+      reply: 'a8e8',
+      followup: { expected: ['e1e8'], prompt: 'الأسود أكل Rxe8! كمّل الكش مات بالقلعة e1 → e8#!', hint: 'e1 → e8' },
+      explain: 'يا سلام!! Qe8+!! Rxe8 Rxe8# كش مات!'
     },
     {
       id: 'b2',
@@ -900,76 +902,90 @@
       diff: 'brilliant',
       diffLabel: '!! بريلينت',
       fen: '5r1k/6pp/7N/8/8/1Q6/8/6K1 w - - 0 1',
-      prompt: '!! بريلينت (Philidor\'s Legacy): تضحية وزير أسطورية تجبر الأسود على حبس ملكه بنفسه!',
-      hint: 'اضغط على الوزير b3 وأعطه كش في g8! الملك لا يقدر يأكله لأن الحصان h6 يحميه!',
+      prompt: '!! بريلينت (Philidor\'s Legacy): ضحِّ بالوزير وأكمل مات الخنق بالحصان!',
+      hint: 'الوزير b3 → g8 بكش!',
       expected: ['b3g8'],
-      explain: 'أسطورية!! Qg8+!! القلعة مجبرة تأكل Rxg8، ثم ينقض الحصان Nf7# كش مات بالخنق!'
+      reply: 'f8g8',
+      followup: { expected: ['h6f7'], prompt: 'القلعة أكلت Rxg8! وجّه كش مات بالحصان h6 → f7#!', hint: 'h6 → f7' },
+      explain: 'أسطورية!! Qg8+!! Rxg8 Nf7# كش مات بالخنق!'
     },
     {
       id: 'b3',
-      title: '!! تضحية الوزير للترقية القاضية',
+      title: '!! تضحية الوزير للترقية القاضية (Promo Sac)',
       diff: 'brilliant',
       diffLabel: '!! بريلينت',
       fen: 'r5k1/4Pppp/8/8/8/8/3Q4/6K1 w - - 0 1',
-      prompt: '!! بريلينت: ضحِّ بوزيرك على الصف الأخير ليقوم البيدق e7 بالترقية مع كش مات!',
-      hint: 'العب Qd8+!! القلعة مجبرة على الأكل Rxd8، وبعدها exd8=Q#!',
+      prompt: '!! بريلينت: ضحِّ بوزيرك على d8 ليقوم البيدق e7 بالترقية مع كش مات!',
+      hint: 'العب Qd8+!! (d2 → d8).',
       expected: ['d2d8'],
-      explain: 'عبقرية!! Qd8+!! تشتت قلعة الخصم، وبعد Rxd8 يأكل البيدق e7→d8=Q# كش مات فوري!'
+      reply: 'a8d8',
+      followup: { expected: ['e7d8q', 'e7d8r'], prompt: 'القلعة أكلت Rxd8! كُلها بالبيدق e7 → d8=Q#!', hint: 'e7 → d8 واختار الوزير' },
+      explain: 'عبقرية!! Qd8+!! Rxd8 exd8=Q# كش مات!'
     },
     {
       id: 'b4',
-      title: '!! تضحية الوزير ضد قلعتين (ترقية مات)',
+      title: '!! تضحية الوزير ضد قلعتين (Double Rook Promo)',
       diff: 'brilliant',
       diffLabel: '!! بريلينت',
       fen: 'r3r1k1/3P1ppp/8/8/8/8/4Q3/6K1 w - - 0 1',
-      prompt: '!! بريلينت: ضحِّ بالوزير على e8 ضد القلعة، لتصنع ترقية بيدق قاتلة بكش مات!',
-      hint: 'كُل القلعة السوداء e8 بالوزير e2 (Qxe8+!!).',
+      prompt: '!! بريلينت: ضحِّ بالوزير على e8 ثم كمّل الترقية القاضية!',
+      hint: 'كُل القلعة e8 بالوزير e2.',
       expected: ['e2e8'],
-      explain: 'واو!! Qxe8+!! بعد Rxe8 يأكل بيدقك d7→e8=Q# كش مات في غاية الجمال!'
+      reply: 'a8e8',
+      followup: { expected: ['d7e8q', 'd7e8r'], prompt: 'القلعة أكلت Rxe8! كمّل بالبيدق d7 → e8=Q#!', hint: 'd7 → e8 واختار الوزير' },
+      explain: 'واو!! Qxe8+!! Rxe8 dxe8=Q# كش مات!'
     },
     {
       id: 'b5',
-      title: '!! تضحية القلعة لتشتيت الدفاع',
+      title: '!! تضحية القلعة لتشتيت الدفاع (Rook Deflection)',
       diff: 'brilliant',
       diffLabel: '!! بريلينت',
       fen: '3r2k1/5ppp/8/8/8/8/4R3/4R1K1 w - - 0 1',
-      prompt: '!! بريلينت: قلعتك الأمامية تضحّي بنفسها لفتح الطريق لكش مات بالقلعة الثانية!',
-      hint: 'ارفع القلعة e2 إلى المربع e8 بكش (Re8+!!).',
+      prompt: '!! بريلينت: قلعتك الأمامية تضحّي بنفسها لفتح الطريق لكش مات!',
+      hint: 'ارفع القلعة e2 → e8 بكش.',
       expected: ['e2e8'],
-      explain: 'ممتاز!! Re8+!! تجبر الخصم على Rxe8 ثم تأكل قلعتك الثانية Rxe8# كش مات!'
+      reply: 'd8e8',
+      followup: { expected: ['e1e8'], prompt: 'الأسود أكل Rxe8! انهي المباراة بالقلعة e1 → e8#!', hint: 'e1 → e8' },
+      explain: 'ممتاز!! Re8+!! Rxe8 Rxe8# كش مات!'
     },
     {
       id: 'b6',
-      title: '!! تضحية الوزير على العمود d',
+      title: '!! تضحية الوزير على العمود d (File Deflection)',
       diff: 'brilliant',
       diffLabel: '!! بريلينت',
       fen: '1r1r2k1/5ppp/8/8/8/8/3Q4/3R2K1 w - - 0 1',
-      prompt: '!! بريلينت: اكسر دفاع الصف الأخير بتضحية وزير شجاعة!',
-      hint: 'كُل القلعة d8 بالوزير d2 (Qxd8+!! ثم Rxd8 Rxd8#).',
+      prompt: '!! بريلينت: اكسر دفاع الصف الأخير بتضحية وزير ثم كمّل المات!',
+      hint: 'كُل القلعة d8 بالوزير d2.',
       expected: ['d2d8'],
-      explain: 'رائع!! Qxd8+!! تجبر القلعة b8 على الأكل Rxd8، ثم تنهي المباراة بـ Rxd8#!'
+      reply: 'b8d8',
+      followup: { expected: ['d1d8'], prompt: 'القلعة أكلت Rxd8! كمّل الكش مات بالقلعة d1 → d8#!', hint: 'd1 → d8' },
+      explain: 'رائع!! Qxd8+!! Rxd8 Rxd8# كش مات!'
     },
     {
       id: 'b7',
-      title: '!! مات الخنق السريعة (c4 → g8)',
+      title: '!! مات الخنق السريعة (Smothered Mate c4→g8)',
       diff: 'brilliant',
       diffLabel: '!! بريلينت',
       fen: '5r1k/6pp/7N/8/2Q5/8/8/6K1 w - - 0 1',
-      prompt: '!! بريلينت: نفس نمط مات الخنق الأسطوري من القطر c4–g8! جد التضحية القاضية!',
-      hint: 'حرّك الوزير c4 إلى g8 بكش! الحصان h6 يحرس المربع g8!',
+      prompt: '!! بريلينت: نفّذ مات الخنق كاملة من القطر c4–g8!',
+      hint: 'حرّك الوزير c4 → g8 بكش!',
       expected: ['c4g8'],
-      explain: 'ساحرة!! Qg8+!! بعد Rxg8 ينتهي كل شيء بالحصان Nf7# كش مات!'
+      reply: 'f8g8',
+      followup: { expected: ['h6f7'], prompt: 'القلعة أكلت Rxg8! أنهِ المباراة بالحصان h6 → f7#!', hint: 'h6 → f7' },
+      explain: 'ساحرة!! Qg8+!! Rxg8 Nf7# كش مات بالخنق!'
     },
     {
       id: 'b8',
-      title: '!! تضحية الوزير مع ضغط الفيل',
+      title: '!! تضحية الوزير مع ضغط الفيل (Bishop Pressure)',
       diff: 'brilliant',
       diffLabel: '!! بريلينت',
       fen: 'r5k1/5ppp/6b1/8/8/4Q3/8/4R1K1 w - - 0 1',
-      prompt: '!! بريلينت: لا تتردد بسبب وجود الفيل الأسود! هناك كش مات إجباري في نقلتين!',
-      hint: 'الوزير e3 → e8 بكش! (Qe8+!! Rxe8 Rxe8#)',
+      prompt: '!! بريلينت: كش مات إجباري في نقلتين رغم وجود الفيل الأسود!',
+      hint: 'الوزير e3 → e8 بكش!',
       expected: ['e3e8'],
-      explain: 'تركيز عالي!! Qe8+!! تُجبر القلعة Rxe8، وبعدها تنزل قلعتك Rxe8# كش مات!'
+      reply: 'a8e8',
+      followup: { expected: ['e1e8'], prompt: 'القلعة أكلت Rxe8! وجّه الضربة القاضية e1 → e8#!', hint: 'e1 → e8' },
+      explain: 'تركيز عالي!! Qe8+!! Rxe8 Rxe8# كش مات!'
     },
     {
       id: 'b9',
@@ -995,7 +1011,107 @@
     }
   );
 
-  // 5-position Placement Quiz
+  // ========= 7 MORE FAMOUS OPENINGS & TRAPS (AR + EN NAMES!) =========
+  LESSONS.push(
+    {
+      id: 'op-queensgambit',
+      title: '📖 مناورة الوزير (Queen\'s Gambit)',
+      sub: 'بالأبيض • كلاسيكي وأساسي • 4 نقلات',
+      startFen: START_FEN_STR,
+      steps: [
+        { prompt: 'مناورة الوزير: افتح بـ d2 → d4.', hint: 'd2 → d4', expected: ['d2d4'], reply: 'd7d5', success: 'الأسود ردّ بـ d5.' },
+        { prompt: 'اعرض البيدق c2 → c4 (الـ Gambit!).', hint: 'c2 → c4', expected: ['c2c4'], reply: 'e7e6', success: 'الأسود رفض التضحية بـ e6.' },
+        { prompt: 'طوّر الحصان b1 → c3 للضغط على d5.', hint: 'b1 → c3', expected: ['b1c3'], reply: 'g8f6', success: 'الأسود لعب Nf6.' },
+        { prompt: 'اربط الحصان بالفيل c1 → g5 (Bg5!).', hint: 'c1 → g5', expected: ['c1g5'], reply: null, success: '🏆 أتقنت مناورة الوزير (Queen\'s Gambit)!' }
+      ]
+    },
+    {
+      id: 'op-kingsindian',
+      title: '📖 دفاع الملك الهندي (King\'s Indian Defense)',
+      sub: 'بالأسود • هجومي ومثير • 4 نقلات',
+      startFen: START_FEN_STR,
+      playAs: 'b',
+      openingOppMove: 'd2d4',
+      steps: [
+        { prompt: 'الأبيض لعب d4! ابدأ King\'s Indian بـ g8 → f6.', hint: 'g8 → f6', expected: ['g8f6'], reply: 'c2c4', success: 'الأبيض لعب c4.' },
+        { prompt: 'افتح طريق الفيل بالبيدق g7 → g6.', hint: 'g7 → g6', expected: ['g7g6'], reply: 'b1c3', success: 'الأبيض طوّر Nc3.' },
+        { prompt: 'ضع الفيل في القطر القوي f8 → g7 (Fianchetto!).', hint: 'f8 → g7', expected: ['f8g7'], reply: 'e2e4', success: 'الأبيض سيطر على الوسط بـ e4.' },
+        { prompt: 'ادعم الوسط بـ d7 → d6 (جاهز للتبييت والهجوم!).', hint: 'd7 → d6', expected: ['d7d6'], reply: null, success: '🏆 أتقنت دفاع الملك الهندي (King\'s Indian Defense)!' }
+      ]
+    },
+    {
+      id: 'op-scandinavian',
+      title: '📖 الدفاع الاسكندنافي (Scandinavian Defense)',
+      sub: 'بالأسود • سهل ومباشر • 3 نقلات',
+      startFen: START_FEN_STR,
+      playAs: 'b',
+      openingOppMove: 'e2e4',
+      steps: [
+        { prompt: 'الأبيض لعب e4! تحدَّه فوراً بـ d7 → d5.', hint: 'd7 → d5', expected: ['d7d5'], reply: 'e4d5', success: 'الأبيض أكل exd5.' },
+        { prompt: 'أعد الأكل بالوزير d8 → d5.', hint: 'd8 → d5', expected: ['d8d5'], reply: 'b1c3', success: 'الأبيض هاجم الوزير بـ Nc3.' },
+        { prompt: 'تراجع بالوزير إلى المربع الآمن d5 → a5!', hint: 'd5 → a5', expected: ['d5a5'], reply: null, success: '🏆 أتقنت الدفاع الاسكندنافي (Scandinavian Defense)!' }
+      ]
+    },
+    {
+      id: 'op-petrov',
+      title: '📖 دفاع بيتروف (Petrov\'s Defense)',
+      sub: 'بالأسود • متين ومتماثل • 4 نقلات',
+      startFen: START_FEN_STR,
+      playAs: 'b',
+      openingOppMove: 'e2e4',
+      steps: [
+        { prompt: 'الأبيض لعب e4! ردّ بـ e7 → e5.', hint: 'e7 → e5', expected: ['e7e5'], reply: 'g1f3', success: 'الأبيض طوّر Nf3.' },
+        { prompt: 'هاجم بيدقه بالمثل: g8 → f6 (Petrov!).', hint: 'g8 → f6', expected: ['g8f6'], reply: 'f3e5', success: 'الأبيض أكل Nxe5.' },
+        { prompt: 'اطرد الحصان أولاً بـ d7 → d6 (قاعدة بيتروف!).', hint: 'd7 → d6', expected: ['d7d6'], reply: 'e5f3', success: 'الأبيض رجع بالحصان Nf3.' },
+        { prompt: 'الآن استعد بيدقك بالحصان f6 → e4!', hint: 'f6 → e4', expected: ['f6e4'], reply: null, success: '🏆 أتقنت دفاع بيتروف (Petrov\'s Defense)!' }
+      ]
+    },
+    {
+      id: 'trap-fools',
+      title: '🪤 مات الأحمق (Fool\'s Mate — أسرع مات في التاريخ!)',
+      sub: 'بالأسود • نقلتان فقط!',
+      startFen: START_FEN_STR,
+      playAs: 'b',
+      openingOppMove: 'f2f3',
+      steps: [
+        { prompt: 'الأبيض فتح ملكه بغباء f3! افتح طريق وزيرك بـ e7 → e5.', hint: 'e7 → e5', expected: ['e7e5'], reply: 'g2g4', success: 'الأبيض لعب g4?? وفتح قطر المات!' },
+        { prompt: 'أنهِ المباراة فوراً بالوزير d8 → h4#!', hint: 'd8 → h4', expected: ['d8h4'], reply: null, success: '🏆 كش مات في نقلتين! (Fool\'s Mate — أسرع مات في الشطرنج!)' }
+      ]
+    },
+    {
+      id: 'trap-stafford',
+      title: '🪤 فخ ستافورد (Stafford Gambit)',
+      sub: 'بالأسود • هجوم خطير وسريع • 4 نقلات',
+      startFen: START_FEN_STR,
+      playAs: 'b',
+      openingOppMove: 'e2e4',
+      steps: [
+        { prompt: 'الأبيض لعب e4! ردّ بـ e7 → e5.', hint: 'e7 → e5', expected: ['e7e5'], reply: 'g1f3', success: 'الأبيض طوّر Nf3.' },
+        { prompt: 'العب دفاع بيتروف g8 → f6.', hint: 'g8 → f6', expected: ['g8f6'], reply: 'f3e5', success: 'الأبيض أكل Nxe5.' },
+        { prompt: 'التضحية (Stafford Gambit!!): طوّر الحصان b8 → c6 واترك بيدق e5!', hint: 'b8 → c6', expected: ['b8c6'], reply: 'e5c6', success: 'الأبيض أكل Nxc6!' },
+        { prompt: 'أعد الأكل بالبيدق d7 → c6 (افتح طريق الفيل والوزير للهجوم!).', hint: 'd7 → c6', expected: ['d7c6'], reply: 'd2d3', success: 'الأبيض لعب d3 — اخرج بالفيل Bc5!' },
+        { prompt: 'اضرب نقطة الضعف f2 بالفيل f8 → c5!', hint: 'f8 → c5', expected: ['f8c5'], reply: null, success: '🏆 أتقنت بداية فخ ستافورد الشهير (Stafford Gambit)!' }
+      ]
+    },
+    {
+      id: 'trap-fishingpole',
+      title: '🪤 فخ سنارة الصيد (Fishing Pole Trap)',
+      sub: 'بالأسود • ضد روي لوبيز • 5 نقلات',
+      startFen: START_FEN_STR,
+      playAs: 'b',
+      openingOppMove: 'e2e4',
+      steps: [
+        { prompt: 'الأبيض لعب e4! ردّ بـ e7 → e5.', hint: 'e7 → e5', expected: ['e7e5'], reply: 'g1f3', success: 'الأبيض لعب Nf3.' },
+        { prompt: 'احمِ e5 بـ b8 → c6.', hint: 'b8 → c6', expected: ['b8c6'], reply: 'f1b5', success: 'الأبيض لعب روي لوبيز Bb5!' },
+        { prompt: 'طوّر الحصان g8 → f6.', hint: 'g8 → f6', expected: ['g8f6'], reply: 'e1g1', success: 'الأبيض بيّت O-O.' },
+        { prompt: 'ارمِ السنارة! اقفز بالحصان f6 → g4.', hint: 'f6 → g4', expected: ['f6g4'], reply: 'h2h3', success: 'الأبيض طرد حصانك بـ h3!' },
+        { prompt: 'الطُعم!! ادفع البيدق h7 → h5 واترك الحصان g4 مكشوفاً!', hint: 'h7 → h5', expected: ['h7h5'], reply: 'h3g4', success: 'الأبيض بلع الطُعم hxg4?? — افتح العمود h!' },
+        { prompt: 'كُل البيدق g4 بالبيدق h5 (h5 → g4) وافتح عمود المات للقلعة h8!', hint: 'h5 → g4', expected: ['h5g4'], reply: null, success: '🏆 أسطوري!! فخ سنارة الصيد (Fishing Pole Trap) — الآن هجومك على العمود h قاتل!' }
+      ]
+    }
+  );
+
+  // ========= 5-position Placement Quiz
   const PLACEMENT = [
     {
       fen: '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1',
