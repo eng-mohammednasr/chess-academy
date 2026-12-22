@@ -1160,6 +1160,19 @@
     $('topCaptured').textContent = topIsWhite ? fmt(caps.w, 'b') : fmt(caps.b, 'w');
     $('bottomCaptured').textContent = topIsWhite ? fmt(caps.b, 'w') : fmt(caps.w, 'b');
 
+    // Show Material Advantage (+1, +3, +5, +9) like Chess.com!
+    const matVal = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+    const sumMat = arr => arr.reduce((a, t) => a + (matVal[t] || 0), 0);
+    const wMat = sumMat(caps.w);
+    const bMat = sumMat(caps.b);
+    const diff = wMat - bMat;
+    if (diff !== 0) {
+      const wLead = diff > 0;
+      const badgeHtml = ` <span class="mat-diff">+${Math.abs(diff)}</span>`;
+      if (topIsWhite === wLead) $('topCaptured').insertAdjacentHTML('beforeend', badgeHtml);
+      else $('bottomCaptured').insertAdjacentHTML('beforeend', badgeHtml);
+    }
+
     const turnColor = state.game.turn;
     const turnText = state.game.getStatus().over
       ? 'انتهت'
@@ -2227,6 +2240,66 @@
     return header + (parts.join(' ') || '*');
   }
 
+  function importPgnDialog() {
+    const raw = prompt('الصق نص المباراة بصيغة PGN (من Chess.com أو Lichess) لتحليلها ومراجعتها بالكامل:');
+    if (!raw || !raw.trim()) return;
+    try {
+      // Strip headers [ ... ], comments { ... }, variations, move numbers, and results
+      let clean = raw
+        .replace(/\[[^\]]*\]/g, ' ')
+        .replace(/\{[^}]*\}/g, ' ')
+        .replace(/;[^\n]*/g, ' ')
+        .replace(/\d+\.(\.\.)?/g, ' ')
+        .replace(/\b(1-0|0-1|1\/2-1\/2|\*)\b/g, ' ')
+        .replace(/[!?]+/g, '')
+        .trim();
+      const tokens = clean.split(/\s+/).filter(Boolean);
+      if (!tokens.length) { alert('لم يتم العثور على نقلات صالحة داخل الـ PGN.'); return; }
+
+      const tmp = new ChessGame(START_FEN);
+      const recs = [];
+      for (const tok of tokens) {
+        const normTok = tok.replace(/0-0-0/g, 'O-O-O').replace(/0-0/g, 'O-O').replace(/[+#]+$/, '');
+        const legals = tmp.generateLegalMoves();
+        let matched = null;
+        for (const lm of legals) {
+          const san = tmp._computeSan(lm, legals).replace(/[+#]+$/, '');
+          if (san === normTok) { matched = lm; break; }
+        }
+        if (!matched) {
+          alert(`تعذّر قراءة النقلة: "${tok}". تأكد من صحة نص PGN.`);
+          return;
+        }
+        const mv = tmp.makeMoveObj(matched, legals);
+        recs.push({
+          move: mv,
+          analysis: null,
+          color: mv.color,
+          fenAfter: tmp.fen(),
+          evalWhite: evaluateBoard(tmp)
+        });
+      }
+
+      stopClock();
+      state.gameMode = 'pvp';
+      if ($('gameModeSelect')) $('gameModeSelect').value = 'pvp';
+      state.game = tmp;
+      state.moveRecords = recs;
+      state.onlineGameEnded = true;
+      state.reviewIdx = 0;
+      state.selected = null;
+      state.legalTargets = [];
+      state.arrows = [];
+      state.badgeOverlay = null;
+      updateOpeningBadge();
+      applyAssistantVisibility();
+      openSummaryModal();
+      showBanner(`📥 تم استيراد وتحليل ${recs.length} نقلة من PGN!`, '#22c55e');
+    } catch (_) {
+      alert('حدث خطأ أثناء قراءة نص PGN.');
+    }
+  }
+
   function copyPgn() {
     const pgn = buildPgnString();
     const done = () => showBanner('📋 تم نسخ المباراة بصيغة PGN!', '#22c55e');
@@ -2704,7 +2777,11 @@
       $(ui.badgeId).className = 'class-badge ' + (cat === 'traps' ? 'blunder' : cat === 'openings' ? 'book' : 'neutral');
       $(ui.badgeId).textContent = `نقلة ${stepIdx + 1} / ${les.steps.length}`;
     }
-    if ($(ui.textId)) $(ui.textId).textContent = step.prompt;
+    if ($(ui.textId)) {
+      $(ui.textId).textContent = state.lessonQuizMode
+        ? `🧠 وضع اختبار الحفظ! العب النقلة ${stepIdx + 1} من الذاكرة (بدون شرح).`
+        : step.prompt;
+    }
     if ($(ui.fbId)) $(ui.fbId).classList.add('hidden');
     renderLessonsList();
     renderBoard();
@@ -2774,7 +2851,11 @@
           state.lessonDoneStep = false;
           const ns = les.steps[nextStep];
           if ($(ui.badgeId)) $(ui.badgeId).textContent = `نقلة ${nextStep + 1} / ${les.steps.length}`;
-          if ($(ui.textId)) $(ui.textId).textContent = ns.prompt;
+          if ($(ui.textId)) {
+            $(ui.textId).textContent = state.lessonQuizMode
+              ? `🧠 وضع اختبار الحفظ! العب النقلة ${nextStep + 1} من الذاكرة.`
+              : ns.prompt;
+          }
           renderBoard();
         }, 680);
       }
@@ -3207,6 +3288,7 @@
     $('btnNewGame').addEventListener('click', startNewGame);
     $('btnShowSummary').addEventListener('click', openSummaryModal);
     if ($('btnCopyPgn')) $('btnCopyPgn').addEventListener('click', copyPgn);
+    if ($('btnImportPgn')) $('btnImportPgn').addEventListener('click', importPgnDialog);
     if ($('btnLoadFen')) $('btnLoadFen').addEventListener('click', loadCustomFen);
 
     // Board Theme Picker
@@ -3512,6 +3594,8 @@
       } else if (data.type === 'draw_dec') {
         showBanner('✖ صاحبك رفض عرض التعادل.', '#f97316');
         setTimeout(() => hideBanner(), 2000);
+      } else if (data.type === 'chat' && data.text) {
+        appendChatMsg(data.text, false);
       } else if (data.type === 'rematch') {
         startNewGame();
         showBanner('🔄 بدأت مباراة جديدة!', '#22c55e');
@@ -3519,11 +3603,45 @@
       }
     }
 
+    function appendChatMsg(text, isMe) {
+      const log = $('onlineChatLog');
+      if (!log) return;
+      const div = document.createElement('div');
+      div.className = 'chat-msg ' + (isMe ? 'me' : 'them');
+      div.textContent = (isMe ? 'أنت: ' : 'صاحبك: ') + text;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function sendOnlineChat(rawText) {
+      const txt = String(rawText || '').trim().slice(0, 140);
+      if (!txt || !state.onlineConnected || !state.onlineConn) return;
+      state.onlineConn.send({ type: 'chat', text: txt });
+      appendChatMsg(txt, true);
+    }
+
+    if ($('btnSendChat')) $('btnSendChat').addEventListener('click', () => {
+      const inp = $('onlineChatInput');
+      if (!inp) return;
+      sendOnlineChat(inp.value);
+      inp.value = '';
+    });
+    if ($('onlineChatInput')) $('onlineChatInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        sendOnlineChat(e.target.value);
+        e.target.value = '';
+      }
+    });
+    document.querySelectorAll('.quick-chat-btn').forEach(btn => {
+      btn.addEventListener('click', () => sendOnlineChat(btn.dataset.msg));
+    });
+
     function wireOnlineConn(conn, isHost) {
       state.onlineConn = conn;
       conn.on('open', () => {
         setOnlineStatus('متصل ✅', true);
         if ($('onlineMatchControls')) $('onlineMatchControls').classList.remove('hidden');
+        if ($('onlineChatWrap')) $('onlineChatWrap').classList.remove('hidden');
         if (isHost) {
           const hostColor = $('playerColorSelect').value || 'w';
           state.playerColor = hostColor;
@@ -3684,6 +3802,16 @@
     };
 
     $('btnLessonNext').addEventListener('click', () => advanceCategoryNext('lessons'));
+    const toggleQuizMode = (btnId) => {
+      state.lessonQuizMode = !state.lessonQuizMode;
+      ['btnOpeningQuiz', 'btnTrapQuiz'].forEach(id => {
+        if ($(id)) $(id).classList.toggle('active', !!state.lessonQuizMode);
+        if ($(id)) $(id).textContent = state.lessonQuizMode ? '🧠 اختبار: شغال' : '🧠 اختبار حفظ';
+      });
+      loadLesson(state.activeLessonIdx, 0);
+    };
+    if ($('btnOpeningQuiz')) $('btnOpeningQuiz').addEventListener('click', () => toggleQuizMode('btnOpeningQuiz'));
+    if ($('btnTrapQuiz')) $('btnTrapQuiz').addEventListener('click', () => toggleQuizMode('btnTrapQuiz'));
     if ($('btnOpeningHint')) $('btnOpeningHint').addEventListener('click', showLessonHint);
     if ($('btnOpeningRestart')) $('btnOpeningRestart').addEventListener('click', () => loadLesson(state.activeLessonIdx, 0));
     if ($('btnOpeningNext')) $('btnOpeningNext').addEventListener('click', () => advanceCategoryNext('openings'));

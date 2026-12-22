@@ -222,7 +222,8 @@
               <button class="btn-primary" id="btnNewGame">🎮 مباراة جديدة</button>
               <button class="btn-secondary" id="btnShowSummary">📊 ملخص</button>
               <button class="btn-secondary" id="btnArchive" title="أرشيف مبارياتك المحفوظة">🗄️ مبارياتي</button>
-              <button class="btn-secondary" id="btnCopyPgn" title="نسخ المباراة بصيغة PGN">📋 PGN</button>
+              <button class="btn-secondary" id="btnCopyPgn" title="نسخ المباراة بصيغة PGN">📋 نسخ PGN</button>
+              <button class="btn-secondary" id="btnImportPgn" title="استيراد مباراة PGN من Chess.com أو Lichess لتحليلها">📥 PGN</button>
               <button class="btn-secondary" id="btnLoadFen" title="تحليل موقف مخصص بصيغة FEN">📥 FEN</button>
             </div>
             <div class="btn-row hidden" id="retryMistakesRow" style="margin-top:7px;">
@@ -287,6 +288,20 @@
             </div>
             <div class="online-note">
               يعمل عبر اتصال مباشر (WebRTC). صاحبك يلصق اللينك أو الكود في نفس القسم وتلعبوا فوراً — وبدون أي غش (المحرك وتقييم النقلات مقفولين أثناء المباراة).
+            </div>
+            <!-- Online Quick Chat -->
+            <div class="online-chat-wrap hidden" id="onlineChatWrap">
+              <div class="online-chat-log" id="onlineChatLog"></div>
+              <div class="online-quick-row">
+                <button type="button" class="btn-tiny ghost-tiny quick-chat-btn" data-msg="GLHF! 🤝">GLHF</button>
+                <button type="button" class="btn-tiny ghost-tiny quick-chat-btn" data-msg="نقلة جامدة! 🔥">🔥</button>
+                <button type="button" class="btn-tiny ghost-tiny quick-chat-btn" data-msg="GG! 👏">GG</button>
+                <button type="button" class="btn-tiny ghost-tiny quick-chat-btn" data-msg="أوه بلندر! 😅">😅</button>
+              </div>
+              <div class="online-join-row" style="margin-top:5px;">
+                <input class="mod-input" id="onlineChatInput" placeholder="اكتب رسالة سريعة..." />
+                <button class="btn-tiny" id="btnSendChat" type="button">إرسال</button>
+              </div>
             </div>
             <div class="btn-row" style="margin-top:7px;">
               <a class="btn-tiny ghost-tiny" href="https://www.chess.com/play/online/friend" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;">♟️ Chess.com</a>
@@ -482,6 +497,7 @@
             <div class="lesson-feedback hidden" id="openingFeedbackBox"></div>
             <div class="btn-row">
               <button class="btn-secondary" id="btnOpeningHint">💡 ورّيني النقلة</button>
+              <button class="btn-secondary" id="btnOpeningQuiz" title="إخفاء الشرح لاختبار حفظك من الذاكرة">🧠 اختبار حفظ</button>
               <button class="btn-secondary" id="btnOpeningRestart">🔄 أعد من الأول</button>
               <button class="btn-primary" id="btnOpeningNext">التالي ⬅️</button>
             </div>
@@ -511,6 +527,7 @@
             <div class="lesson-feedback hidden" id="trapFeedbackBox"></div>
             <div class="btn-row">
               <button class="btn-secondary" id="btnTrapHint">💡 ورّيني النقلة</button>
+              <button class="btn-secondary" id="btnTrapQuiz" title="إخفاء الشرح لاختبار حفظك للفخ من الذاكرة">🧠 اختبار حفظ</button>
               <button class="btn-secondary" id="btnTrapRestart">🔄 أعد الفخ</button>
               <button class="btn-primary" id="btnTrapNext">التالي ⬅️</button>
             </div>
