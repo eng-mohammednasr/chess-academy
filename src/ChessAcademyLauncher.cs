@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -28,6 +29,7 @@ namespace ChessAcademy
         private static string BaseDir;
         private static HttpListener Listener;
         private static int Port = 47821;
+        private static string AppUrl;
 
         [STAThread]
         static void Main()
@@ -46,16 +48,41 @@ namespace ChessAcademy
                 return;
             }
 
-            string appUrl;
-            if (StartLocalServer())
+            // If an existing instance is already serving on 47821, just open the window and exit.
+            bool createdNew;
+            using (Mutex mutex = new Mutex(true, "Local\\ChessAcademyLocalServer_47821", out createdNew))
             {
-                appUrl = string.Format("http://127.0.0.1:{0}/index.html", Port);
-            }
-            else
-            {
-                appUrl = new Uri(indexPath).AbsoluteUri;
-            }
+                if (!createdNew)
+                {
+                    AppUrl = "http://127.0.0.1:47821/index.html";
+                    LaunchWindow(AppUrl);
+                    return;
+                }
 
+                if (StartLocalServer())
+                {
+                    AppUrl = string.Format("http://127.0.0.1:{0}/index.html", Port);
+                }
+                else
+                {
+                    AppUrl = new Uri(indexPath).AbsoluteUri;
+                }
+
+                Thread.Sleep(120);
+                LaunchWindow(AppUrl);
+
+                if (Listener != null)
+                {
+                    Application.EnableVisualStyles();
+                    Application.Run(new ServerTrayContext());
+                }
+
+                try { if (Listener != null) Listener.Stop(); } catch { }
+            }
+        }
+
+        private static void LaunchWindow(string appUrl)
+        {
             string userDataDir = Path.Combine(BaseDir, ".userdata");
             string[] edgeCandidates = new string[]
             {
@@ -83,29 +110,16 @@ namespace ChessAcademy
                         UseShellExecute = false,
                         WorkingDirectory = BaseDir
                     };
-                    Process p = Process.Start(psi);
-                    if (p != null && Listener != null)
-                    {
-                        // Keep serving local files (including Stockfish Worker) until the window closes
-                        p.WaitForExit();
-                    }
+                    Process.Start(psi);
                 }
                 else
                 {
                     Process.Start(new ProcessStartInfo(appUrl) { UseShellExecute = true });
-                    if (Listener != null)
-                    {
-                        Application.Run(new HiddenTrayContext());
-                    }
                 }
             }
             catch (Exception ex)
             {
                 MessageBox.Show("حدث خطأ أثناء تشغيل البرنامج:\n" + ex.Message, "أكاديمية الشطرنج", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            finally
-            {
-                try { if (Listener != null) Listener.Stop(); } catch { }
             }
         }
 
@@ -174,6 +188,7 @@ namespace ChessAcademy
                 string mime;
                 if (!MimeTypes.TryGetValue(ext, out mime)) mime = "application/octet-stream";
                 ctx.Response.ContentType = mime;
+                ctx.Response.Headers.Add("Cache-Control", "no-cache");
                 byte[] bytes = File.ReadAllBytes(fullPath);
                 ctx.Response.ContentLength64 = bytes.Length;
                 ctx.Response.OutputStream.Write(bytes, 0, bytes.Length);
@@ -182,6 +197,42 @@ namespace ChessAcademy
             catch { }
         }
 
-        private class HiddenTrayContext : ApplicationContext { }
+        private class ServerTrayContext : ApplicationContext
+        {
+            private readonly NotifyIcon _tray;
+
+            public ServerTrayContext()
+            {
+                ContextMenuStrip menu = new ContextMenuStrip();
+                menu.Items.Add("فتح أكاديمية الشطرنج", null, (s, e) => LaunchWindow(AppUrl));
+                menu.Items.Add(new ToolStripSeparator());
+                menu.Items.Add("إغلاق الخادم المحلي", null, (s, e) => ExitThread());
+
+                Icon icon = SystemIcons.Application;
+                try
+                {
+                    string icoPath = Path.Combine(BaseDir, @"src\app.ico");
+                    if (File.Exists(icoPath)) icon = new Icon(icoPath);
+                }
+                catch { }
+
+                _tray = new NotifyIcon
+                {
+                    Icon = icon,
+                    Text = "أكاديمية الشطرنج — يعمل محلياً (أوفلاين)",
+                    ContextMenuStrip = menu,
+                    Visible = true
+                };
+                _tray.DoubleClick += (s, e) => LaunchWindow(AppUrl);
+            }
+
+            protected override void ExitThreadCore()
+            {
+                _tray.Visible = false;
+                _tray.Dispose();
+                try { if (Listener != null) Listener.Stop(); } catch { }
+                base.ExitThreadCore();
+            }
+        }
     }
 }
