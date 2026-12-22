@@ -423,6 +423,7 @@
         showEvalBar: state.showEvalBar,
         showEvalGraph: state.showEvalGraph,
         aiRating: state.aiRating,
+        selectedBotId: state.selectedBotId,
         engineKind: state.engineKind
       }));
     } catch (_) {}
@@ -514,6 +515,7 @@
     onlineGameEnded: false,
     pendingOnlineReq: '', // takeback | draw | ''
     aiRating: saved.aiRating || 800,
+    selectedBotId: saved.selectedBotId || '',
     retryMistakesList: [],
     retryMistakesPos: 0,
     dailyDate: saved.dailyDate || getTodayKey(),
@@ -524,6 +526,72 @@
     showEvalBar: saved.showEvalBar !== undefined ? saved.showEvalBar : true,
     showEvalGraph: saved.showEvalGraph !== undefined ? saved.showEvalGraph : true
   };
+
+  // ========= OFFLINE BOTS & TOP-10 LEGENDS ROSTER =========
+  const BOT_ROSTER = [
+    { id: 'martin',     name: 'مارتن (مبتدئ)',        avatar: '👶', elo: 250,  style: 'أسلوب عشوائي جداً' },
+    { id: 'elani',      name: 'إيلاني (هاوية)',       avatar: '🙂', elo: 450,  style: 'بتتعلّم الأساسيات' },
+    { id: 'nelson',     name: 'نيلسون (الوزير)',      avatar: '👸', elo: 900,  style: 'بيطلع بالوزير بدري' },
+    { id: 'antonio',    name: 'أنطونيو (متوازن)',     avatar: '🎯', elo: 1200, style: 'دفاعي ومنظم' },
+    { id: 'levy_bot',   name: 'Levy (GothamChess)',   avatar: '🔥', elo: 2350, style: 'أسلوب هجومي وتكتيكي' },
+    { id: 'mittens',    name: 'Mittens (القطة)',      avatar: '🐱', elo: 3500, style: 'أقوى بوت مرعب!' },
+    // Top-10 & All-Time Legends
+    { id: 'magnus',     name: 'Magnus Carlsen',       avatar: '👑', elo: 2882, style: 'نهايات ودقة أسطورية' },
+    { id: 'hikaru',     name: 'Hikaru Nakamura',      avatar: '⚡', elo: 2800, style: 'سرعة وتكتيك خارق' },
+    { id: 'fischer',    name: 'Bobby Fischer',        avatar: '🇺🇸', elo: 2785, style: 'دقة كلاسيكية حاسمة' },
+    { id: 'tal',        name: 'Mikhail Tal',          avatar: '🧙', elo: 2705, style: 'تضحيات وهجوم ناري' },
+    { id: 'kasparov',   name: 'Garry Kasparov',       avatar: '🦁', elo: 2851, style: 'ضغط وهجوم بلا رحمة' },
+    { id: 'karpov',     name: 'Anatoly Karpov',       avatar: '🧊', elo: 2780, style: 'خنق وضغط موقعي' },
+    { id: 'capablanca', name: 'José Capablanca',      avatar: '🎩', elo: 2725, style: 'بساطة ونهايات مثالية' },
+    { id: 'caruana',    name: 'Fabiano Caruana',      avatar: '🧮', elo: 2844, style: 'تحضير وافتتاحيات عميقة' },
+    { id: 'anand',      name: 'Viswanathan Anand',    avatar: '🐯', elo: 2817, style: 'رؤية تكتيكية سريعة' },
+    { id: 'polgar',     name: 'Judit Polgar',         avatar: '⚔️', elo: 2735, style: 'هجوم جريء ومباشر' },
+    { id: 'gukesh',     name: 'Gukesh D',             avatar: '🌟', elo: 2794, style: 'حساب عميق وبطولة عالم' }
+  ];
+
+  function getSelectedBot() {
+    return BOT_ROSTER.find(b => b.id === state.selectedBotId) || null;
+  }
+
+  function renderBotRoster() {
+    const grid = $('botsGrid');
+    const badge = $('selectedBotBadge');
+    if (!grid) return;
+    const curBot = getSelectedBot();
+    if (badge) badge.textContent = curBot ? `${curBot.avatar} ${curBot.name} (${curBot.elo})` : `بوت مخصص (${state.aiRating})`;
+
+    grid.innerHTML = '';
+    BOT_ROSTER.forEach(bot => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'bot-card' + (state.selectedBotId === bot.id ? ' active' : '');
+      btn.innerHTML = `
+        <div class="bot-avatar">${bot.avatar}</div>
+        <div class="bot-meta">
+          <div class="bot-name">${bot.name}</div>
+          <div class="bot-elo">Elo ${bot.elo}</div>
+          <div class="bot-style">${bot.style}</div>
+        </div>
+      `;
+      btn.addEventListener('click', () => {
+        state.selectedBotId = bot.id;
+        state.aiRating = bot.elo;
+        if ($('aiRatingRange')) $('aiRatingRange').value = String(bot.elo);
+        if ($('aiRatingVal')) $('aiRatingVal').textContent = String(bot.elo);
+        document.querySelectorAll('.elo-btn').forEach(b => {
+          b.classList.toggle('active', Number(b.dataset.elo) === bot.elo);
+        });
+        saveProgress();
+        renderBotRoster();
+        updatePlayerBars();
+        if (state.gameMode !== 'ai' && $('gameModeSelect')) {
+          $('gameModeSelect').value = 'ai';
+          startNewGame();
+        }
+      });
+      grid.appendChild(btn);
+    });
+  }
 
   // ========= ONLINE FAIR-PLAY LOCK & ASSISTANT VISIBILITY TOGGLES =========
   function isOnlineFairPlayLocked() {
@@ -557,6 +625,7 @@
     if ($('fairPlayNotice')) $('fairPlayNotice').classList.toggle('hidden', !locked);
 
     if ($('coachCard')) $('coachCard').classList.toggle('hidden', !showCoach);
+    if ($('botRosterCard')) $('botRosterCard').classList.toggle('hidden', state.gameMode !== 'ai');
     if ($('statsCard')) $('statsCard').classList.toggle('hidden', !showCoach);
     if ($('engineCard')) $('engineCard').classList.toggle('hidden', !showEng);
     if ($('evalBarWrap')) $('evalBarWrap').classList.toggle('hidden', !showBar);
@@ -1063,9 +1132,12 @@
     state.arrowPreview = null;
 
     if (state.view === 'play') {
+      const selBot = getSelectedBot();
       const oppLabel = state.gameMode === 'online'
         ? 'صاحبك (أونلاين)'
-        : (state.gameMode === 'pvp' ? 'لاعب 2' : `البوت (Elo ${state.aiRating})`);
+        : (state.gameMode === 'pvp'
+            ? 'لاعب 2'
+            : (selBot ? `${selBot.avatar} ${selBot.name} (${selBot.elo})` : `البوت (Elo ${state.aiRating})`));
       const topName = (topIsWhite === (aiColor === 'w'))
         ? oppLabel
         : `أنت (${state.playerColor === 'w' ? 'الأبيض' : 'الأسود'})`;
@@ -3153,21 +3225,24 @@
     if ($('gameModeSelect')) $('gameModeSelect').addEventListener('change', startNewGame);
     if ($('timeControlSelect')) $('timeControlSelect').addEventListener('change', startNewGame);
     // Bot Rating Slider (100 - 3500 Elo) & Presets
-    const setBotRating = (val) => {
+    const setBotRating = (val, keepBot = false) => {
       const clamped = Math.max(100, Math.min(3500, Math.round(Number(val) / 50) * 50));
       state.aiRating = clamped;
+      if (!keepBot) state.selectedBotId = '';
       if ($('aiRatingRange')) $('aiRatingRange').value = String(clamped);
       if ($('aiRatingVal')) $('aiRatingVal').textContent = String(clamped);
       document.querySelectorAll('.elo-btn').forEach(b => {
         b.classList.toggle('active', Number(b.dataset.elo) === clamped);
       });
       saveProgress();
+      renderBotRoster();
       updatePlayerBars();
     };
-    setBotRating(state.aiRating || 800);
-    if ($('aiRatingRange')) $('aiRatingRange').addEventListener('input', (e) => setBotRating(e.target.value));
+    setBotRating(state.aiRating || 800, !!state.selectedBotId);
+    renderBotRoster();
+    if ($('aiRatingRange')) $('aiRatingRange').addEventListener('input', (e) => setBotRating(e.target.value, false));
     document.querySelectorAll('.elo-btn').forEach(btn => {
-      btn.addEventListener('click', () => setBotRating(btn.dataset.elo));
+      btn.addEventListener('click', () => setBotRating(btn.dataset.elo, false));
     });
 
     $('aiLevelSelect').addEventListener('change', () => {

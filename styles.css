@@ -1679,6 +1679,83 @@ body[data-theme="blue"] {
   flex-wrap: wrap;
 }
 
+/* Diverse Bots & Top-10 Legends Grid */
+.bots-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  max-height: 250px;
+  overflow-y: auto;
+  padding-left: 2px;
+}
+
+.bot-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: 0.14s ease;
+  text-align: right;
+  color: var(--text);
+  font-family: inherit;
+  width: 100%;
+}
+
+.bot-card:hover {
+  border-color: var(--accent);
+  background: var(--panel-2);
+}
+
+.bot-card.active {
+  border-color: var(--gold);
+  background: rgba(245, 158, 11, 0.14);
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35);
+}
+
+.bot-avatar {
+  font-size: 20px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.bot-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.bot-name {
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bot-elo {
+  font-size: 10.5px;
+  color: #86efac;
+  font-weight: 800;
+  direction: ltr;
+  text-align: right;
+}
+
+.bot-style {
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .slide-piece-overlay {
   position: absolute;
   width: 12.5%;
