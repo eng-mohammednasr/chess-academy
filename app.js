@@ -2019,44 +2019,78 @@
       return;
     }
 
-    const scored = analyzePosition(activeGame, state.engineDepth || 2);
-    if (!scored.length) {
-      linesEl.innerHTML = '<div class="empty-hint">لا توجد نقلات قانونية.</div>';
+    const renderScoredLines = (scoredList, sourceLabel) => {
+      if (!scoredList.length) {
+        linesEl.innerHTML = '<div class="empty-hint">لا توجد نقلات قانونية.</div>';
+        return;
+      }
+      const topWhiteCp = activeGame.turn === 'w' ? scoredList[0].score : -scoredList[0].score;
+      badgeEl.textContent = `${formatEvalScore(topWhiteCp)} (${sourceLabel})`;
+      badgeEl.className = 'engine-eval-badge ' + (topWhiteCp >= 40 ? 'pos' : topWhiteCp <= -40 ? 'neg' : '');
+
+      linesEl.innerHTML = '';
+      scoredList.slice(0, 3).forEach((entry, idx) => {
+        const tmp = activeGame.clone();
+        const mv = tmp.makeMove(entry.move.fromR, entry.move.fromC, entry.move.toR, entry.move.toC, entry.move.promo || 'q');
+        const san = mv ? mv.san : entry.uci;
+        const whiteCp = activeGame.turn === 'w' ? entry.score : -entry.score;
+        const scText = formatEvalScore(whiteCp);
+        const scCls = whiteCp >= 35 ? '' : whiteCp <= -35 ? 'neg' : 'even';
+
+        const row = document.createElement('div');
+        row.className = 'engine-line';
+        row.title = 'اضغط لرسم سهم هذه النقلة على الرقعة';
+        row.innerHTML = `
+          <div class="engine-line-left">
+            <span class="engine-rank">${idx + 1}</span>
+            <span class="engine-san">${san}</span>
+            <span class="engine-piece">${PIECE_NAME_AR[entry.move.piece]}</span>
+          </div>
+          <span class="engine-score ${scCls}">${scText}</span>
+        `;
+        row.addEventListener('click', () => {
+          const from = rcToSq(entry.move.fromR, entry.move.fromC);
+          const to = rcToSq(entry.move.toR, entry.move.toC);
+          state.arrows = [{ from, to, color: idx === 0 ? '#22c55e' : '#3b82f6' }];
+          renderArrows();
+        });
+        linesEl.appendChild(row);
+      });
+    };
+
+    // Primary Engine: real Stockfish 10 (MultiPV 3) when selected & available!
+    if (state.engineKind === 'stockfish' && window.StockfishBridge && window.StockfishBridge.isAvailable()) {
+      const fenKey = activeGame.fen();
+      const sfDepth = (state.engineDepth || 2) >= 3 ? 11 : 8;
+      linesEl.innerHTML = '<div class="empty-hint">جارٍ التحليل بـ Stockfish 10...</div>';
+      window.StockfishBridge.analyzeTopLines(fenKey, sfDepth, 3, (pvList) => {
+        if (getDisplayGame().fen() !== fenKey || !canShowEnginePanel()) return;
+        if (pvList && pvList.length > 0) {
+          const mapped = [];
+          for (const item of pvList) {
+            if (!item.uci || item.uci.length < 4) continue;
+            const f = sqToRc(item.uci.slice(0, 2)), t = sqToRc(item.uci.slice(2, 4));
+            const legal = activeGame.getLegalMovesFrom(f.r, f.c)
+              .find(x => x.toR === t.r && x.toC === t.c && (!x.promo || x.promo === (item.uci[4] || 'q')));
+            if (legal) {
+              mapped.push({ move: legal, uci: item.uci, score: item.scoreFromMover });
+            }
+          }
+          if (mapped.length > 0) {
+            renderScoredLines(mapped, 'SF10');
+            updateEvalBar(activeGame.turn === 'w' ? mapped[0].score : -mapped[0].score);
+            return;
+          }
+        }
+        // Fallback if Worker failed
+        const fallback = analyzePosition(activeGame, state.engineDepth || 2);
+        renderScoredLines(fallback, 'محلي');
+      });
       return;
     }
 
-    const topWhiteCp = activeGame.turn === 'w' ? scored[0].score : -scored[0].score;
-    badgeEl.textContent = formatEvalScore(topWhiteCp);
-    badgeEl.className = 'engine-eval-badge ' + (topWhiteCp >= 40 ? 'pos' : topWhiteCp <= -40 ? 'neg' : '');
-
-    linesEl.innerHTML = '';
-    scored.slice(0, 3).forEach((entry, idx) => {
-      const tmp = activeGame.clone();
-      const mv = tmp.makeMove(entry.move.fromR, entry.move.fromC, entry.move.toR, entry.move.toC, entry.move.promo || 'q');
-      const san = mv ? mv.san : entry.uci;
-      const whiteCp = activeGame.turn === 'w' ? entry.score : -entry.score;
-      const scText = formatEvalScore(whiteCp);
-      const scCls = whiteCp >= 35 ? '' : whiteCp <= -35 ? 'neg' : 'even';
-
-      const row = document.createElement('div');
-      row.className = 'engine-line';
-      row.title = 'اضغط لرسم سهم هذه النقلة على الرقعة';
-      row.innerHTML = `
-        <div class="engine-line-left">
-          <span class="engine-rank">${idx + 1}</span>
-          <span class="engine-san">${san}</span>
-          <span class="engine-piece">${PIECE_NAME_AR[entry.move.piece]}</span>
-        </div>
-        <span class="engine-score ${scCls}">${scText}</span>
-      `;
-      row.addEventListener('click', () => {
-        const from = rcToSq(entry.move.fromR, entry.move.fromC);
-        const to = rcToSq(entry.move.toR, entry.move.toC);
-        state.arrows = [{ from, to, color: idx === 0 ? '#22c55e' : '#3b82f6' }];
-        renderArrows();
-      });
-      linesEl.appendChild(row);
-    });
+    const scored = analyzePosition(activeGame, state.engineDepth || 2);
+    renderScoredLines(scored, 'محلي');
   }
 
   // ========= OPENING DETECTOR, PGN EXPORT & FEN IMPORT =========

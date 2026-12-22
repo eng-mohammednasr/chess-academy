@@ -415,7 +415,14 @@
     if (playedMove.isCheckmate) {
       reasons.push(`كش مات! 🏆 أنهيت المباراة بنقلة قاضية بالـ${pName} إلى المربع ${playedMove.to}.`);
     } else if (clsKey === 'brilliant') {
-      reasons.push(`يا سلام! نقلة عبقرية (بريلينت)!! ضحّيت بالـ${pName} لكن الموقف لصالحك بوضوح لأنك تخلق تهديداً لا يُصد أو تربح أكبر منه!`);
+      const forkTargets = detectFork(gameAfter, playedMove);
+      const advantage = (playedScore / 100).toFixed(1);
+      const whyParts = [`لأنك ضحّيت بالـ${pName} في المربع ${playedMove.to}`];
+      if (playedMove.isCheck) whyParts.push('مع كش ملك يجبر الخصم على رد محدد');
+      if (forkTargets) whyParts.push(`وصنعت شوكة مزدوجة على ${forkTargets.map(t => t.nameAr).join(' و')}`);
+      if (playedScore >= MATE_SCORE - 200) whyParts.push('مما يقود إلى كش مات إجباري!');
+      else whyParts.push(`ورغم ترك القطعة عرضة للأكل، التقييم يبقى لصالحك (+${advantage} بيدق تقريباً) بسبب التهديد التكتيكي القوي!`);
+      reasons.push(`!! نقلة بريلينت — ليه هي عبقرية؟ ${whyParts.join('، ')}.`);
     } else if (clsKey === 'great') {
       reasons.push(`نقلة رائعة! هذه كانت تقريباً النقلة الوحيدة القوية في الموقف وتمنحك أفضلية كبيرة أو تنقذك من خطر حقيقي.`);
     } else if (clsKey === 'book') {
