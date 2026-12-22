@@ -1,0 +1,21 @@
+[
+  {
+    "id": "sample_theme_royal_gold",
+    "type": "theme",
+    "enabled": true,
+    "name": "ذهبي ملكي",
+    "light": "#f3e5c3",
+    "dark": "#7c4d2b"
+  },
+  {
+    "id": "sample_coach_omar",
+    "type": "coach",
+    "enabled": true,
+    "name": "Coach Omar",
+    "icon": "🦁",
+    "introEn": "Let's play smart and crush every tactic!",
+    "brilliantEn": "ROAR! What an unbelievable brilliant move!",
+    "blunderEn": "WHOA! Big blunder! Watch your pieces!",
+    "blunderAr": "يا بطل انتبه! بلندر كبير — راجع الموقف."
+  }
+]
