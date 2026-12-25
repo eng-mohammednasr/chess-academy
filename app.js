@@ -1968,6 +1968,7 @@
       return false;
     }
     $('gameStatusTag').textContent = 'انتهت المباراة';
+    if (state.gameMode === 'online') state.onlineGameEnded = true;
     let resultLabel = 'تعادل';
     if (st.type === 'checkmate') {
       const userWon = st.winner === state.playerColor;
@@ -4320,12 +4321,14 @@
     });
     const startInteractiveGameReview = () => {
       if (!state.moveRecords.length) return;
+      if (state.gameMode === 'online') state.onlineGameEnded = true;
       $('summaryModal')?.classList.add('hidden');
       const vp = $('view-play');
       if (vp) vp.setAttribute('data-active-sptab', 'game');
       document.querySelectorAll('#sideSubTabs .side-subtab').forEach(b => {
         b.classList.toggle('active', b.dataset.sptab === 'game');
       });
+      applyAssistantVisibility();
       $('gameReviewBar')?.classList.remove('hidden');
       const keySet = new Set(['brilliant', 'great', 'tricky', 'miss', 'mistake', 'blunder']);
       const firstKey = state.moveRecords.findIndex(r => r.analysis && keySet.has(r.analysis.cls.key));
