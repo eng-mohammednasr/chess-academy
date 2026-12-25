@@ -4294,6 +4294,22 @@
       jumpToReview(null);
     });
 
+    // Chess.com-style Arrow Keys to step through Game Review (Left/Right)
+    document.addEventListener('keydown', (e) => {
+      if (state.view !== 'play' || !state.moveRecords.length) return;
+      if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+      if ($('gameReviewBar')?.classList.contains('hidden') && state.reviewIdx === null) return;
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        const cur = state.reviewIdx === null ? -1 : state.reviewIdx;
+        jumpToReview(Math.min(state.moveRecords.length - 1, cur + 1));
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const cur = state.reviewIdx === null ? state.moveRecords.length - 1 : state.reviewIdx;
+        jumpToReview(Math.max(0, cur - 1));
+      }
+    });
+
     if ($('summaryDeepReviewBtn')) $('summaryDeepReviewBtn').addEventListener('click', () => {
       if (!state.moveRecords.length) return;
       if (!window.StockfishBridge || !window.StockfishBridge.isAvailable()) {
