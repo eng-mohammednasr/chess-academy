@@ -606,6 +606,13 @@
 
   const BOT_SPEECH_LINES = {
     start: ['جاهز نلعب؟ ورّيني أحلى نقلاتك! 😄', 'يلا بينا! ركّز واحمي ملكك!', 'مباراة ممتعة، بالتوفيق! 🤝'],
+    book: ['آها، افتتاح معروف! حافظ شغلك 📖', 'بداية نظيفة حسب الكتاب!'],
+    best: ['أوف! دي نفس نقلة المحرك بالمللي! 👏', 'دقة عالية جداً، ممتاز!'],
+    excellent: ['نقلة ممتازة، بتضغط عليا! 💪', 'شغل نظيف جداً، كمّل!'],
+    good: ['تمام، موقفك متماسك! 👍', 'نقلة هادية وكويسة.'],
+    capture: ['أكلت قطعتي! هرد عليك دلوقتي ⚔️', 'تمام، تبادل مثير!'],
+    inaccuracy: ['ممم... كان ممكن تلعب أقوى من كده! 🤔'],
+    mistake: ['آخ! غلطة صغيرة — هشوف أستغلها إزاي! 👀'],
     brilliant: ['يا نهار أبيض! إيه النقلة العبقرية دي؟! 😲', 'واو! بريلينت فعلاً، برافو عليك!'],
     tricky: ['ممم... إنت بتنصبلي فخ صح؟ 😏', 'نقلة مخادعة! خليني أركز عشان ما أقعش في الطُعم!'],
     blunder: ['أوووه! شكراً على الهدية 😅', 'خلي بالك المرة الجاية من قطعك المكشوفة!'],
@@ -1289,13 +1296,22 @@
       updateBotSpeech();
     } else if (state.view === 'lessons') {
       $('topPlayerName').textContent = 'رقعة التدريب (تعلّم من الصفر)';
-      $('bottomPlayerName').textContent = 'أنت (الأبيض)';
+      $('bottomPlayerName').textContent = state.playerName || 'أنت (الأبيض)';
+    } else if (state.view === 'openings') {
+      $('topPlayerName').textContent = '📖 تدريب الافتتاحيات بالتجربة';
+      $('bottomPlayerName').textContent = state.playerName || 'أنت (الأبيض)';
+    } else if (state.view === 'traps') {
+      $('topPlayerName').textContent = '🪤 تدريب الفخاخ بالتجربة';
+      $('bottomPlayerName').textContent = state.playerName || 'أنت (الأبيض)';
     } else if (state.view === 'puzzles') {
       $('topPlayerName').textContent = 'تحدي الألغاز التكتيكية';
-      $('bottomPlayerName').textContent = 'أنت (الأبيض)';
+      $('bottomPlayerName').textContent = state.playerName || 'أنت (الأبيض)';
+    } else if (state.view === 'mods') {
+      $('topPlayerName').textContent = '🛠️ تجربة المودات المخصصة';
+      $('bottomPlayerName').textContent = state.playerName || 'أنت (الأبيض)';
     } else {
       $('topPlayerName').textContent = 'اختبار تحديد المستوى';
-      $('bottomPlayerName').textContent = 'أنت (الأبيض)';
+      $('bottomPlayerName').textContent = state.playerName || 'أنت (الأبيض)';
     }
 
     $('topCaptured').textContent = topIsWhite ? fmt(caps.w, 'b') : fmt(caps.b, 'w');
@@ -1759,6 +1775,8 @@
             if (analysis.cls.key === 'blunder') updateBotSpeech('blunder');
             else if (analysis.cls.key === 'miss') updateBotSpeech('miss');
             else if (move.isCheck) updateBotSpeech('check');
+            else if (move.captured) updateBotSpeech('capture');
+            else if (BOT_SPEECH_LINES[analysis.cls.key]) updateBotSpeech(analysis.cls.key);
           } else if (analysis.cls.key === 'great') {
             addXp(10);
           }
@@ -1900,6 +1918,7 @@
           else if ((state.showMoveEval && ['great', 'tricky', 'blunder', 'mistake', 'miss'].includes(aiAnalysis.cls.key)) || aiAnalysis.cls.key === 'brilliant') {
             playSound(aiAnalysis.cls.key);
           }
+          updateStatsUI();
           renderMoveHistory();
           renderEvalGraph();
           updateEvalBar(aiAnalysis.evalAfterWhite);
