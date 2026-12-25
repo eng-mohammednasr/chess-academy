@@ -1316,15 +1316,27 @@
     $('topTurnBadge').textContent = (topIsWhite === (turnColor === 'w')) ? turnText : '';
   }
 
-  function showBanner(msg, borderColor = '#22c55e') {
+  let _bannerTimer = null;
+  function showBanner(msg, borderColor = '#22c55e', autoHideMs = 3500) {
     const el = $('boardBanner');
+    if (!el) return;
+    if (_bannerTimer) { clearTimeout(_bannerTimer); _bannerTimer = null; }
     el.textContent = msg;
+    el.title = 'اضغط لإغلاق التنبيه';
     el.style.borderColor = borderColor;
     el.classList.remove('hidden');
+    if (autoHideMs > 0) {
+      _bannerTimer = setTimeout(() => {
+        el.classList.add('hidden');
+        _bannerTimer = null;
+      }, autoHideMs);
+    }
   }
 
   function hideBanner() {
-    $('boardBanner').classList.add('hidden');
+    if (_bannerTimer) { clearTimeout(_bannerTimer); _bannerTimer = null; }
+    const el = $('boardBanner');
+    if (el) el.classList.add('hidden');
   }
 
   // ========= PREMOVE HELPERS (Chess.com style queue!) =========
@@ -1918,10 +1930,10 @@
       // Live FIDE draw warnings before the game ends!
       if (state.view === 'play') {
         if (st.repetitions === 2) {
-          showBanner('⚠️ تحذير: تكرر نفس الموقف مرتين (2/3) — إذا تكرر مرة ثالثة تُحسب تعادل!', '#f59e0b');
+          showBanner('⚠️ تحذير: تكرر نفس الموقف مرتين (2/3) — إذا تكرر مرة ثالثة تُحسب تعادل!', '#f59e0b', 3500);
         } else if (st.halfmove >= 80) {
           const movesNoPawn = Math.floor(st.halfmove / 2);
-          showBanner(`⏳ قاعدة الـ 50 نقلة بدون أكل أو حركة بيدق: ${movesNoPawn}/50`, '#f59e0b');
+          showBanner(`⏳ قاعدة الـ 50 نقلة بدون أكل أو حركة بيدق: ${movesNoPawn}/50`, '#f59e0b', 3500);
         }
       }
       return false;
@@ -1931,7 +1943,7 @@
     if (st.type === 'checkmate') {
       const userWon = st.winner === state.playerColor;
       resultLabel = userWon ? 'فوز' : 'خسارة';
-      showBanner(userWon ? '🏆 مبروك! كش مات — أنت الفائز!' : '😔 كش مات! حاول مرة أخرى وتعلّم من أخطائك.', userWon ? '#22c55e' : '#ef4444');
+      showBanner(userWon ? '🏆 مبروك! كش مات — أنت الفائز!' : '😔 كش مات! حاول مرة أخرى وتعلّم من أخطائك.', userWon ? '#22c55e' : '#ef4444', 0);
       if (userWon) { playSound('brilliant'); addXp(40); }
     } else if (st.type === 'stalemate') {
       resultLabel = 'تعادل (خنق الملك)';
@@ -2140,18 +2152,25 @@
       return;
     }
 
-    // Undo AI move + user move if it's user's turn
-    const undoCount = (state.game.turn === state.playerColor && state.game.history.length >= 2) ? 2 : 1;
-    performSingleUndo(undoCount);
+    // Undo 1 single move (half-move / ply) at a time like Chess.com — without forcing a full turn back!
+    performSingleUndo(1);
     state.lastMove = state.game.history.length ? state.game.history[state.game.history.length - 1].move : null;
+    state.reviewIdx = null;
+    state.arrows = [];
+    state.badgeOverlay = null;
     hideBanner();
     $('coachBestBox').classList.add('hidden');
     $('coachClassBadge').className = 'class-badge neutral';
-    $('coachClassBadge').textContent = 'تم التراجع';
-    $('coachMoveLine').textContent = 'جرّب نقلة أفضل الآن!';
+    $('coachClassBadge').textContent = 'تم التراجع (نقلة)';
+    $('coachMoveLine').textContent = (state.gameMode === 'ai' && state.game.turn !== state.playerColor)
+      ? 'تم التراجع عن نقلة واحدة — اضغط تراجع مرة أخرى للرجوع لنقلتك.'
+      : 'تم التراجع عن نقلة واحدة — جرّب نقلة أفضل الآن!';
     updateStatsUI();
     renderMoveHistory();
+    renderArrows();
+    renderBadgeOverlay();
     renderBoard();
+    updateEnginePanel();
   }
 
   // ========= THREAT DETECTOR (Where is the threat coming from?) =========
@@ -3477,6 +3496,7 @@
     });
 
     $('btnUndo').addEventListener('click', undoLastTurn);
+    if ($('boardBanner')) $('boardBanner').addEventListener('click', hideBanner);
     if ($('fullscreenToggleBtn')) {
       $('fullscreenToggleBtn').addEventListener('click', () => {
         if (window.chrome && window.chrome.webview) {
