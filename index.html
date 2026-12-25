@@ -43,6 +43,13 @@
       </nav>
 
       <div class="header-stats">
+        <button class="sidebar-profile-btn" id="sidebarProfileBtn" type="button" title="تعديل ملفك الشخصي وإحصائيات ELO">
+          <span class="profile-avatar-mini" id="sidebarProfileAvatar">👤</span>
+          <span class="profile-meta-mini">
+            <b id="sidebarProfileName">لاعب جديد</b>
+            <small id="sidebarProfileFlag">🇪🇬 • <span id="sidebarQuickElo">800</span></small>
+          </span>
+        </button>
         <div class="level-pill" id="playerLevelPill" title="مستواك الحالي">
           <span class="dot"></span>
           <span id="playerLevelText">مبتدئ من الصفر</span>
@@ -53,9 +60,11 @@
         <div class="xp-pill streak-pill" id="dailyGoalPill" title="هدفك اليومي وسلسلة الأيام">
           🔥 <span id="dailyGoalText">0/3</span>
         </div>
-        <button class="icon-btn" id="fullscreenToggleBtn" title="ملء الشاشة (F11)" aria-label="ملء الشاشة">⛶</button>
-        <div class="audio-menu-wrap">
-          <button class="icon-btn" id="soundToggleBtn" title="إعدادات وتحكم الصوت" aria-label="إعدادات الصوت">🔊</button>
+        <div class="sidebar-util-row">
+          <button class="icon-btn" id="btnOpenSettings" type="button" title="الإعدادات والملف الشخصي">⚙</button>
+          <button class="icon-btn" id="fullscreenToggleBtn" title="ملء الشاشة (F11)" aria-label="ملء الشاشة">⛶</button>
+          <div class="audio-menu-wrap">
+            <button class="icon-btn" id="soundToggleBtn" title="إعدادات وتحكم الصوت" aria-label="إعدادات الصوت">🔊</button>
           <div class="audio-popover hidden" id="audioPopover" role="dialog" aria-label="لوحة التحكم في الصوت">
             <div class="audio-pop-header">
               <strong>🎛️ التحكم في الصوت</strong>
@@ -85,6 +94,7 @@
             </div>
             <div class="audio-note">الأصوات هادئة ومخففة تلقائياً وتعمل 100% أوفلاين.</div>
           </div>
+          </div>
         </div>
       </div>
     </header>
@@ -98,7 +108,7 @@
           <div class="player-info">
             <div class="avatar ai-avatar" id="topAvatar">🤖</div>
             <div>
-              <div class="player-name" id="topPlayerName">المدرب الذكي (مبتدئ)</div>
+              <div class="player-name"><span id="topPlayerName">المدرب الذكي (مبتدئ)</span> <span class="player-flag" id="topPlayerFlag"></span></div>
               <div class="captured-row" id="topCaptured"></div>
             </div>
           </div>
@@ -128,7 +138,7 @@
           <div class="player-info">
             <div class="avatar user-avatar" id="bottomAvatar">👤</div>
             <div>
-              <div class="player-name" id="bottomPlayerName">أنت (الأبيض)</div>
+              <div class="player-name"><span id="bottomPlayerName">أنت (الأبيض)</span> <span class="player-flag" id="bottomPlayerFlag">🇪🇬</span> <span class="player-elo-pill" id="bottomPlayerElo">800</span></div>
               <div class="captured-row" id="bottomCaptured"></div>
             </div>
           </div>
@@ -174,6 +184,21 @@
       <aside class="side-panel">
         <!-- View: Play with Coach -->
         <div class="panel-view active" id="view-play">
+          <!-- Chess.com-style Live Bot Avatar + Speech Bubble -->
+          <div class="panel-card bot-speech-card" id="botSpeechCard">
+            <div class="bot-speech-head">
+              <div class="bot-speech-avatar" id="botSpeechAvatar">🤖</div>
+              <div class="bot-speech-body">
+                <div class="bot-speech-meta">
+                  <strong id="botSpeechName">بوت مخصص</strong>
+                  <span id="botSpeechFlag"></span>
+                  <span class="mini-tag" id="botSpeechElo">800</span>
+                </div>
+                <div class="speech-bubble" id="botSpeechBubble">جاهز نلعب؟ ورّيني أفضل نقلاتك!</div>
+              </div>
+            </div>
+          </div>
+
           <div class="panel-card">
             <div class="card-header">
               <h2>إعدادات المباراة</h2>
@@ -238,6 +263,11 @@
             <div class="opening-pill hidden" id="openingBadge">📖 الافتتاح: —</div>
 
             <!-- Individual Assistant Show/Hide Toggles (hidden/locked in live Online games) -->
+            <div class="assist-preset-row" id="assistPresetRow" title="مستوى المساعدة الجاهز (مثل Chess.com)">
+              <button class="filter-chip" data-preset="challenge" type="button">🔥 Challenge</button>
+              <button class="filter-chip" data-preset="friendly" type="button">🙂 Friendly</button>
+              <button class="filter-chip active" data-preset="assisted" type="button">🧠 Assisted</button>
+            </div>
             <div class="assist-toggle-bar" id="assistToggleBar">
               <button class="filter-chip active" id="togMoveEval" type="button" title="إظهار أو إخفاء نوع النقلة وشرح الكوتش">🧠 نوع النقلة</button>
               <button class="filter-chip" id="togBrilliantOnly" type="button" title="إظهار تنبيه النقلات البريلينت فقط في الجيم">!! بريلينت بس</button>
@@ -410,6 +440,7 @@
               <div class="stat-chip excellent"><span>✓ ممتازة</span><b id="cnt-excellent">0</b></div>
               <div class="stat-chip good"><span>○ جيدة</span><b id="cnt-good">0</b></div>
               <div class="stat-chip book"><span>📖 نظرية</span><b id="cnt-book">0</b></div>
+              <div class="stat-chip tricky"><span>🪤 فخ</span><b id="cnt-tricky">0</b></div>
               <div class="stat-chip inaccuracy"><span>?! غير دقيقة</span><b id="cnt-inaccuracy">0</b></div>
               <div class="stat-chip mistake"><span>? خطأ</span><b id="cnt-mistake">0</b></div>
               <div class="stat-chip miss"><span>✕ ميس</span><b id="cnt-miss">0</b></div>
@@ -435,6 +466,23 @@
             </div>
             <div class="moves-list" id="movesList">
               <div class="empty-hint">لا توجد نقلات بعد.</div>
+            </div>
+            <!-- End-of-game Chess.com-style Game Review Card -->
+            <div class="endgame-review-card hidden" id="endGameReviewCard">
+              <div class="endgame-mini-stats" id="endGameMiniStats"></div>
+              <button class="btn-review-green" id="btnEndGameReview" type="button">⭐ Game Review — مراجعة المباراة</button>
+              <div class="endgame-btn-pair">
+                <button class="btn-secondary" id="btnEndNewBot" type="button">➕ بوت جديد</button>
+                <button class="btn-secondary" id="btnEndRematch" type="button">🔄 إعادة</button>
+              </div>
+            </div>
+            <!-- Chess.com-style Bottom Quick Action Bar -->
+            <div class="quick-action-bar" id="quickActionBar">
+              <button class="qa-btn danger" id="btnQaResign" type="button" title="استسلام">🏳️<span>استسلام</span></button>
+              <button class="qa-btn" id="btnQaUndo" type="button" title="تراجع عن آخر نقلة">↩️<span>تراجع</span></button>
+              <button class="qa-btn" id="btnQaHint" type="button" title="تلميح">💡<span>تلميح</span></button>
+              <button class="qa-btn mini" id="btnQaPgn" type="button" title="نسخ PGN">⬇️</button>
+              <button class="qa-btn mini" id="btnQaSettings" type="button" title="الإعدادات والملف الشخصي">⚙</button>
             </div>
           </div>
         </div>
@@ -628,6 +676,7 @@
               <div class="legend-item"><span class="class-badge excellent">✓ ممتازة</span><span>قريبة جداً من أفضل نقلة ولا تخسر تقييماً يُذكر.</span></div>
               <div class="legend-item"><span class="class-badge good">○ جيدة</span><span>نقلة سليمة تحافظ على موقف مقبول.</span></div>
               <div class="legend-item"><span class="class-badge book">📖 نظرية</span><span>نقلة افتتاحية معروفة وصحيحة.</span></div>
+              <div class="legend-item"><span class="class-badge tricky">🪤 فخ / مخادعة</span><span>نقلة تنصب فخاً ذكياً — لو الخصم طمع وأكل الطُعم ينهار موقفه!</span></div>
               <div class="legend-item"><span class="class-badge inaccuracy">?! غير دقيقة</span><span>تفوت فرصة صغيرة أو تضعف الموقف قليلاً.</span></div>
               <div class="legend-item"><span class="class-badge mistake">? خطأ</span><span>خطأ واضح يعطي الخصم أفضلية ملموسة.</span></div>
               <div class="legend-item"><span class="class-badge miss">✕ ميس</span><span>فرصة ضائعة! كان عندك مكسب أو قطعة مجانية ولم تلقطها.</span></div>
@@ -734,6 +783,64 @@
         <button class="btn-primary" id="summaryNewGameBtn">مباراة جديدة</button>
         <button class="btn-secondary" id="summaryRetryMistakesBtn">🔧 صحح غلطاتك</button>
         <button class="btn-secondary" id="summaryCloseBtn2">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unified Settings & Player Profile Modal -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal-card summary-modal">
+      <div class="card-header">
+        <h3>⚙ الإعدادات والملف الشخصي</h3>
+        <button class="icon-btn" id="closeSettingsBtn" aria-label="إغلاق">✖</button>
+      </div>
+      <div class="settings-section">
+        <h4>👤 ملفك الشخصي</h4>
+        <div class="controls-grid">
+          <label class="field">
+            <span>اسم اللاعب</span>
+            <input class="mod-input" id="profileNameInput" placeholder="اكتب اسمك..." maxlength="24" />
+          </label>
+          <label class="field">
+            <span>الأفاتار</span>
+            <input class="mod-input" id="profileAvatarInput" placeholder="👤" maxlength="4" value="👤" />
+          </label>
+          <label class="field">
+            <span>علم الدولة</span>
+            <select id="profileFlagSelect">
+              <option value="🇪🇬">🇪🇬 مصر</option>
+              <option value="🇸🇦">🇸🇦 السعودية</option>
+              <option value="🇦🇪">🇦🇪 الإمارات</option>
+              <option value="🇯🇴">🇯🇴 الأردن</option>
+              <option value="🇲🇦">🇲🇦 المغرب</option>
+              <option value="🇩🇿">🇩🇿 الجزائر</option>
+              <option value="🇹🇳">🇹🇳 تونس</option>
+              <option value="🇮🇶">🇮🇶 العراق</option>
+              <option value="🇵🇸">🇵🇸 فلسطين</option>
+              <option value="🇰🇼">🇰🇼 الكويت</option>
+              <option value="🇶🇦">🇶🇦 قطر</option>
+              <option value="🇺🇸">🇺🇸 USA</option>
+              <option value="🌍">🌍 World</option>
+            </select>
+          </label>
+        </div>
+        <button class="btn-primary" id="btnSaveProfile" type="button" style="margin-top:8px;">💾 حفظ الملف الشخصي</button>
+      </div>
+      <div class="settings-section">
+        <h4>📊 تقييمك (Elo) حسب نمط اللعب</h4>
+        <div class="elo-badges-grid">
+          <div class="elo-badge-card"><span>⚡ Bullet (1–2m)</span><b id="eloValBullet">800</b></div>
+          <div class="elo-badge-card"><span>🔥 Blitz (3–5m)</span><b id="eloValBlitz">800</b></div>
+          <div class="elo-badge-card"><span>⏱ Rapid (10m+)</span><b id="eloValRapid">800</b></div>
+          <div class="elo-badge-card"><span>🧩 Puzzles</span><b id="eloValPuzzles">800</b></div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <h4>🎨 تخصيص سريع</h4>
+        <div class="btn-row">
+          <button class="btn-secondary" id="btnSettingsFullscreen" type="button">⛶ ملء الشاشة (F11)</button>
+          <button class="btn-secondary" id="btnSettingsClose2" type="button">إغلاق</button>
+        </div>
       </div>
     </div>
   </div>

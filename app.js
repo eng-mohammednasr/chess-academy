@@ -93,6 +93,7 @@
           excellent: ['ممتازة!'],
           good: ['جيدة!'],
           book: ['نظرية افتتاحية!'],
+          tricky: ['نقلة فخ ذكية! هل سيقع الخصم؟'],
           inaccuracy: ['غير دقيقة قليلاً.'],
           mistake: ['خطأ، انتبه.'],
           miss: ['فرصة ضائعة (ميس)! كانت هناك نقلة أقوى.'],
@@ -105,6 +106,7 @@
           excellent: ['Excellent!'],
           good: ['Good move!'],
           book: ['Book move!'],
+          tricky: ['Sneaky trap! Will they fall for it?'],
           inaccuracy: ['Slight inaccuracy.'],
           mistake: ['That is a mistake.'],
           miss: ['That was a miss!'],
@@ -355,6 +357,10 @@
         playTone(ctx, now, 440, vol * 0.05, 0.09);
       } else if (kind === 'book') {
         playWoodTap(ctx, now, vol * 0.38, 300, 180, 1400, 0.032);
+      } else if (kind === 'tricky') {
+        playTone(ctx, now, 392, vol * 0.09, 0.09, 'triangle');
+        playTone(ctx, now + 0.065, 523.25, vol * 0.09, 0.09, 'triangle');
+        playTone(ctx, now + 0.13, 466.16, vol * 0.10, 0.16, 'triangle');
       } else if (kind === 'inaccuracy') {
         playTone(ctx, now, 329.63, vol * 0.07, 0.12, 'triangle');
       } else if (kind === 'miss') {
@@ -435,7 +441,14 @@
         moveAnim: state.moveAnim,
         aiRating: state.aiRating,
         selectedBotId: state.selectedBotId,
-        engineKind: state.engineKind
+        engineKind: state.engineKind,
+        playerName: state.playerName,
+        playerAvatar: state.playerAvatar,
+        playerFlag: state.playerFlag,
+        eloBullet: state.eloBullet,
+        eloBlitz: state.eloBlitz,
+        eloRapid: state.eloRapid,
+        eloPuzzles: state.eloPuzzles
       }));
     } catch (_) {}
   }
@@ -466,7 +479,7 @@
     moveRecords: [], // { move, analysis, color, fenAfter, evalWhite }
     reviewIdx: null, // null = live, -1 = start, 0..N-1 = reviewing move
     dragState: null, // { fromR, fromC, ghostEl, moved, color }
-    playerCounts: { brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, book: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 },
+    playerCounts: { brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, book: 0, tricky: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 },
     playerAccList: [],
     arrows: [], // { from, to, color } - coach/hint arrows
     userArrows: [], // { from, to, color } - player drawn arrows
@@ -539,30 +552,125 @@
     showEvalGraph: saved.showEvalGraph !== undefined ? saved.showEvalGraph : true,
     showCoords: saved.showCoords !== undefined ? saved.showCoords : true,
     moveAnim: saved.moveAnim !== undefined ? saved.moveAnim : true,
+    playerName: saved.playerName || 'أنت',
+    playerAvatar: saved.playerAvatar || '👤',
+    playerFlag: saved.playerFlag || '🇪🇬',
+    eloBullet: saved.eloBullet || 800,
+    eloBlitz: saved.eloBlitz || 800,
+    eloRapid: saved.eloRapid || 800,
+    eloPuzzles: saved.eloPuzzles || 800,
     puzzleStep: 0
   };
 
   // ========= OFFLINE BOTS & TOP-10 LEGENDS ROSTER =========
   const BOT_ROSTER = [
-    { id: 'martin',     name: 'مارتن (مبتدئ)',        avatar: '👶', elo: 250,  style: 'أسلوب عشوائي جداً' },
-    { id: 'elani',      name: 'إيلاني (هاوية)',       avatar: '🙂', elo: 450,  style: 'بتتعلّم الأساسيات' },
-    { id: 'nelson',     name: 'نيلسون (الوزير)',      avatar: '👸', elo: 900,  style: 'بيطلع بالوزير بدري' },
-    { id: 'antonio',    name: 'أنطونيو (متوازن)',     avatar: '🎯', elo: 1200, style: 'دفاعي ومنظم' },
-    { id: 'levy_bot',   name: 'Levy (GothamChess)',   avatar: '🔥', elo: 2350, style: 'أسلوب هجومي وتكتيكي' },
-    { id: 'mittens',    name: 'Mittens (القطة)',      avatar: '🐱', elo: 3500, style: 'أقوى بوت مرعب!' },
+    { id: 'martin',     name: 'مارتن (مبتدئ)',        avatar: '👶', flag: '🇧🇬', elo: 250,  style: 'أسلوب عشوائي جداً' },
+    { id: 'elani',      name: 'إيلاني (هاوية)',       avatar: '🙂', flag: '🇬🇷', elo: 450,  style: 'بتتعلّم الأساسيات' },
+    { id: 'nelson',     name: 'نيلسون (الوزير)',      avatar: '👸', flag: '🇺🇸', elo: 900,  style: 'بيطلع بالوزير بدري' },
+    { id: 'antonio',    name: 'أنطونيو (متوازن)',     avatar: '🎯', flag: '🇮🇹', elo: 1200, style: 'دفاعي ومنظم' },
+    { id: 'levy_bot',   name: 'Levy (GothamChess)',   avatar: '🔥', flag: '🇺🇸', elo: 2350, style: 'أسلوب هجومي وتكتيكي' },
+    { id: 'mittens',    name: 'Mittens (القطة)',      avatar: '🐱', flag: '🌍', elo: 3500, style: 'أقوى بوت مرعب!' },
     // Top-10 & All-Time Legends
-    { id: 'magnus',     name: 'Magnus Carlsen',       avatar: '👑', elo: 2882, style: 'نهايات ودقة أسطورية' },
-    { id: 'hikaru',     name: 'Hikaru Nakamura',      avatar: '⚡', elo: 2800, style: 'سرعة وتكتيك خارق' },
-    { id: 'fischer',    name: 'Bobby Fischer',        avatar: '🇺🇸', elo: 2785, style: 'دقة كلاسيكية حاسمة' },
-    { id: 'tal',        name: 'Mikhail Tal',          avatar: '🧙', elo: 2705, style: 'تضحيات وهجوم ناري' },
-    { id: 'kasparov',   name: 'Garry Kasparov',       avatar: '🦁', elo: 2851, style: 'ضغط وهجوم بلا رحمة' },
-    { id: 'karpov',     name: 'Anatoly Karpov',       avatar: '🧊', elo: 2780, style: 'خنق وضغط موقعي' },
-    { id: 'capablanca', name: 'José Capablanca',      avatar: '🎩', elo: 2725, style: 'بساطة ونهايات مثالية' },
-    { id: 'caruana',    name: 'Fabiano Caruana',      avatar: '🧮', elo: 2844, style: 'تحضير وافتتاحيات عميقة' },
-    { id: 'anand',      name: 'Viswanathan Anand',    avatar: '🐯', elo: 2817, style: 'رؤية تكتيكية سريعة' },
-    { id: 'polgar',     name: 'Judit Polgar',         avatar: '⚔️', elo: 2735, style: 'هجوم جريء ومباشر' },
-    { id: 'gukesh',     name: 'Gukesh D',             avatar: '🌟', elo: 2794, style: 'حساب عميق وبطولة عالم' }
+    { id: 'magnus',     name: 'Magnus Carlsen',       avatar: '👑', flag: '🇳🇴', elo: 2882, style: 'نهايات ودقة أسطورية' },
+    { id: 'hikaru',     name: 'Hikaru Nakamura',      avatar: '⚡', flag: '🇺🇸', elo: 2800, style: 'سرعة وتكتيك خارق' },
+    { id: 'fischer',    name: 'Bobby Fischer',        avatar: '🇺🇸', flag: '🇺🇸', elo: 2785, style: 'دقة كلاسيكية حاسمة' },
+    { id: 'tal',        name: 'Mikhail Tal',          avatar: '🧙', flag: '🇱🇻', elo: 2705, style: 'تضحيات وهجوم ناري' },
+    { id: 'kasparov',   name: 'Garry Kasparov',       avatar: '🦁', flag: '🇷🇺', elo: 2851, style: 'ضغط وهجوم بلا رحمة' },
+    { id: 'karpov',     name: 'Anatoly Karpov',       avatar: '🧊', flag: '🇷🇺', elo: 2780, style: 'خنق وضغط موقعي' },
+    { id: 'capablanca', name: 'José Capablanca',      avatar: '🎩', flag: '🇨🇺', elo: 2725, style: 'بساطة ونهايات مثالية' },
+    { id: 'caruana',    name: 'Fabiano Caruana',      avatar: '🧮', flag: '🇺🇸', elo: 2844, style: 'تحضير وافتتاحيات عميقة' },
+    { id: 'anand',      name: 'Viswanathan Anand',    avatar: '🐯', flag: '🇮🇳', elo: 2817, style: 'رؤية تكتيكية سريعة' },
+    { id: 'polgar',     name: 'Judit Polgar',         avatar: '⚔️', flag: '🇭🇺', elo: 2735, style: 'هجوم جريء ومباشر' },
+    { id: 'gukesh',     name: 'Gukesh D',             avatar: '🌟', flag: '🇮🇳', elo: 2794, style: 'حساب عميق وبطولة عالم' }
   ];
+
+  const BOT_SPEECH_LINES = {
+    start: ['جاهز نلعب؟ ورّيني أحلى نقلاتك! 😄', 'يلا بينا! ركّز واحمي ملكك!', 'مباراة ممتعة، بالتوفيق! 🤝'],
+    brilliant: ['يا نهار أبيض! إيه النقلة العبقرية دي؟! 😲', 'واو! بريلينت فعلاً، برافو عليك!'],
+    tricky: ['ممم... إنت بتنصبلي فخ صح؟ 😏', 'نقلة مخادعة! خليني أركز عشان ما أقعش في الطُعم!'],
+    blunder: ['أوووه! شكراً على الهدية 😅', 'خلي بالك المرة الجاية من قطعك المكشوفة!'],
+    miss: ['لحسن حظي فوّت الفرصة دي! 😅'],
+    check: ['كش! بتضغط عليا جامد!', 'استنى، ملكي في خطر!'],
+    win: ['كش مات! أنت جامد جداً، نلعب تاني؟ 🏆'],
+    lose: ['كش مات! حظ أوفر المرة الجاية — شوف Game Review!'],
+    draw: ['تعادل! مباراة متوازنة جداً 🤝']
+  };
+
+  function updateBotSpeech(eventKey, customText) {
+    const card = $('botSpeechCard');
+    if (!card) return;
+    card.classList.toggle('hidden', state.gameMode !== 'ai');
+    if (state.gameMode !== 'ai') return;
+    const bot = getSelectedBot();
+    if ($('botSpeechAvatar')) $('botSpeechAvatar').textContent = bot ? bot.avatar : '🤖';
+    if ($('botSpeechName')) $('botSpeechName').textContent = bot ? bot.name : 'بوت مخصص';
+    if ($('botSpeechFlag')) $('botSpeechFlag').textContent = bot ? (bot.flag || '') : '';
+    if ($('botSpeechElo')) $('botSpeechElo').textContent = String(bot ? bot.elo : state.aiRating);
+    if (customText && $('botSpeechBubble')) {
+      $('botSpeechBubble').textContent = customText;
+    } else if (eventKey && BOT_SPEECH_LINES[eventKey] && $('botSpeechBubble')) {
+      const arr = BOT_SPEECH_LINES[eventKey];
+      $('botSpeechBubble').textContent = arr[Math.floor(Math.random() * arr.length)];
+    }
+  }
+
+  function getActiveModeEloKey() {
+    if (state.timeControl === '180+2') return 'eloBullet';
+    if (state.timeControl === '300+0') return 'eloBlitz';
+    return 'eloRapid';
+  }
+
+  function updateProfileUI() {
+    const eloKey = getActiveModeEloKey();
+    const curElo = state[eloKey] || 800;
+    if ($('sidebarProfileAvatar')) $('sidebarProfileAvatar').textContent = state.playerAvatar || '👤';
+    if ($('sidebarProfileName')) $('sidebarProfileName').textContent = state.playerName || 'أنت';
+    if ($('sidebarProfileFlag')) {
+      $('sidebarProfileFlag').innerHTML = `${state.playerFlag || '🇪🇬'} • <span id="sidebarQuickElo">${curElo}</span>`;
+    }
+    if ($('bottomPlayerFlag')) $('bottomPlayerFlag').textContent = state.playerFlag || '🇪🇬';
+    if ($('bottomPlayerElo')) $('bottomPlayerElo').textContent = String(curElo);
+    if ($('eloValBullet')) $('eloValBullet').textContent = String(state.eloBullet || 800);
+    if ($('eloValBlitz')) $('eloValBlitz').textContent = String(state.eloBlitz || 800);
+    if ($('eloValRapid')) $('eloValRapid').textContent = String(state.eloRapid || 800);
+    if ($('eloValPuzzles')) $('eloValPuzzles').textContent = String(state.eloPuzzles || 800);
+  }
+
+  function updateModeElo(result, oppElo) {
+    const key = getActiveModeEloKey();
+    const cur = state[key] || 800;
+    const expected = 1 / (1 + Math.pow(10, ((oppElo || 800) - cur) / 400));
+    const score = result === 'win' ? 1 : (result === 'loss' ? 0 : 0.5);
+    const delta = Math.round(24 * (score - expected));
+    state[key] = Math.max(100, Math.min(3500, cur + delta));
+    saveProgress();
+    updateProfileUI();
+    return delta;
+  }
+
+  function highlightAvailableBrilliantMove() {
+    if (state.view !== 'play' || isOnlineFairPlayLocked() || state.game.getStatus().over) return false;
+    const moves = state.game.generateLegalMoves(state.game.turn);
+    const prevKey = state.game.history.map(h => h.move.uci).join(' ');
+    for (const m of moves) {
+      if (m.captured) continue;
+      const gAfter = state.game.clone();
+      const ex = gAfter.makeMoveObj(m);
+      if (!ex) continue;
+      const an = classifyMove(state.game, ex, gAfter, prevKey);
+      if (an && an.cls.key === 'brilliant') {
+        state.arrows = [{ from: ex.from, to: ex.to, color: '#14b8a6' }];
+        state.badgeOverlay = { sq: ex.to, key: 'brilliant', symbol: '!!', color: '#14b8a6' };
+        renderArrows();
+        renderBadgeOverlay();
+        playSound('brilliant');
+        updateBotSpeech('brilliant', 'في نقلة بريلينت (!!) قدامك دلوقتي! شوف السهم الأزرق الفاتح! 🔥');
+        if ($('coachExplanation')) $('coachExplanation').textContent = an.explanationAr;
+        return true;
+      }
+    }
+    return false;
+  }
 
   function getSelectedBot() {
     return BOT_ROSTER.find(b => b.id === state.selectedBotId) || null;
@@ -1163,12 +1271,17 @@
                 : (selBot ? `${selBot.avatar} ${selBot.name} (${selBot.elo})` : `البوت (Elo ${state.aiRating})`)));
       const topName = (topIsWhite === (aiColor === 'w'))
         ? oppLabel
-        : `أنت (${state.playerColor === 'w' ? 'الأبيض' : 'الأسود'})`;
+        : `${state.playerName || 'أنت'} (${state.playerColor === 'w' ? 'الأبيض' : 'الأسود'})`;
       const bottomName = (topIsWhite === (aiColor === 'w'))
-        ? `أنت (${state.playerColor === 'w' ? 'الأبيض' : 'الأسود'})`
+        ? `${state.playerName || 'أنت'} (${state.playerColor === 'w' ? 'الأبيض' : 'الأسود'})`
         : oppLabel;
       $('topPlayerName').textContent = topName;
       $('bottomPlayerName').textContent = bottomName;
+      if ($('topPlayerFlag')) $('topPlayerFlag').textContent = (state.gameMode === 'ai' && selBot) ? (selBot.flag || '') : '';
+      if ($('topAvatar') && state.gameMode === 'ai' && selBot) $('topAvatar').textContent = selBot.avatar;
+      if ($('bottomAvatar')) $('bottomAvatar').textContent = state.playerAvatar || '👤';
+      updateProfileUI();
+      updateBotSpeech();
     } else if (state.view === 'lessons') {
       $('topPlayerName').textContent = 'رقعة التدريب (تعلّم من الصفر)';
       $('bottomPlayerName').textContent = 'أنت (الأبيض)';
@@ -1493,7 +1606,9 @@
     state.premoves = [];
     state.moveRecords = [];
     state.reviewIdx = null;
-    state.playerCounts = { brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, book: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 };
+    state.playerCounts = { brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, book: 0, tricky: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 };
+    if ($('endGameReviewCard')) $('endGameReviewCard').classList.add('hidden');
+    updateBotSpeech('start');
     state.playerAccList = [];
     state.arrows = [];
     state.userArrows = [];
@@ -1613,8 +1728,20 @@
             state.arrows.push({ from: move.from, to: move.to, color: analysis.cls.color });
             playSound(analysis.cls.key);
             addXp(isBrilliant ? 20 : 10);
+            if (isBrilliant) updateBotSpeech('brilliant');
+          } else if (showThisMove && analysis.cls.key === 'tricky') {
+            state.arrows.push({ from: move.from, to: move.to, color: '#a855f7' });
+            if (analysis.trapInfo && analysis.trapInfo.trapUci && analysis.trapInfo.trapUci.length >= 4) {
+              state.arrows.push({ from: analysis.trapInfo.trapUci.slice(0, 2), to: analysis.trapInfo.trapUci.slice(2, 4), color: '#c084fc' });
+            }
+            playSound('tricky');
+            addXp(12);
+            updateBotSpeech('tricky');
           } else if (showThisMove) {
             playSound(analysis.cls.key);
+            if (analysis.cls.key === 'blunder') updateBotSpeech('blunder');
+            else if (analysis.cls.key === 'miss') updateBotSpeech('miss');
+            else if (move.isCheck) updateBotSpeech('check');
           } else if (analysis.cls.key === 'great') {
             addXp(10);
           }
@@ -1753,7 +1880,7 @@
             renderArrows();
           }
           if (executed.isCheckmate) playSound('checkmate');
-          else if ((!state.showBrilliantOnly && ['great', 'blunder', 'mistake', 'miss'].includes(aiAnalysis.cls.key)) || aiAnalysis.cls.key === 'brilliant') {
+          else if ((!state.showBrilliantOnly && ['great', 'tricky', 'blunder', 'mistake', 'miss'].includes(aiAnalysis.cls.key)) || aiAnalysis.cls.key === 'brilliant') {
             playSound(aiAnalysis.cls.key);
           }
           renderMoveHistory();
@@ -1822,6 +1949,24 @@
       showBanner('🤝 انتهت المباراة بالتعادل!', '#f59e0b');
     }
     archiveCurrentGame(resultLabel);
+    if (state.gameMode === 'ai') {
+      const resKey = st.type === 'checkmate' ? (st.winner === state.playerColor ? 'win' : 'loss') : 'draw';
+      updateModeElo(resKey, state.aiRating);
+      updateBotSpeech(resKey === 'loss' ? 'lose' : resKey);
+    }
+    if ($('endGameReviewCard')) {
+      $('endGameReviewCard').classList.remove('hidden');
+      if ($('endGameMiniStats')) {
+        const c = state.playerCounts;
+        $('endGameMiniStats').innerHTML = `
+          <span style="color:#14b8a6">!! ${c.brilliant || 0}</span>
+          <span style="color:#3b82f6">! ${c.great || 0}</span>
+          <span style="color:#a855f7">🪤 ${c.tricky || 0}</span>
+          <span style="color:#f43f5e">✕ ${c.miss || 0}</span>
+          <span style="color:#ef4444">?? ${c.blunder || 0}</span>
+        `;
+      }
+    }
     updateRetryMistakesUI();
     applyAssistantVisibility();
     updateEnginePanel();
@@ -2600,7 +2745,7 @@
       }
     }
     // Recompute player counts & accuracy accurately
-    const counts = { brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, book: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 };
+    const counts = { brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, book: 0, tricky: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 };
     const accs = [];
     state.moveRecords.forEach(rec => {
       if (rec.color === state.playerColor && rec.analysis) {
@@ -2683,6 +2828,7 @@
         <div class="stat-chip excellent"><span>✓ ممتازة</span><b>${state.playerCounts.excellent}</b></div>
         <div class="stat-chip good"><span>○ جيدة</span><b>${state.playerCounts.good}</b></div>
         <div class="stat-chip book"><span>📖 نظرية</span><b>${state.playerCounts.book}</b></div>
+        <div class="stat-chip tricky"><span>🪤 فخ</span><b>${state.playerCounts.tricky || 0}</b></div>
         <div class="stat-chip inaccuracy"><span>?! غير دقيقة</span><b>${state.playerCounts.inaccuracy}</b></div>
         <div class="stat-chip mistake"><span>? خطأ</span><b>${state.playerCounts.mistake}</b></div>
         <div class="stat-chip miss"><span>✕ ميس</span><b>${state.playerCounts.miss}</b></div>
@@ -3362,8 +3508,12 @@
         applyAssistantVisibility();
         renderBadgeOverlay();
         renderMoveHistory();
-        if ((key === 'showMoveEval' && !state.showMoveEval) || (key === 'showBrilliantOnly' && state.showBrilliantOnly)) {
-          if (key === 'showMoveEval') stopCoachAudio();
+        if (key === 'showBrilliantOnly' && state.showBrilliantOnly) {
+          state.arrows = [];
+          const found = highlightAvailableBrilliantMove();
+          if (!found) renderArrows();
+        } else if (key === 'showMoveEval' && !state.showMoveEval) {
+          stopCoachAudio();
           state.arrows = [];
           renderArrows();
         }
@@ -3376,6 +3526,77 @@
     bindAssistToggle('togEvalBar', 'showEvalBar');
     bindAssistToggle('togEvalGraph', 'showEvalGraph');
     applyAssistantVisibility();
+
+    // Chess.com-style Assistance Presets
+    const presetRow = $('assistPresetRow');
+    if (presetRow) {
+      presetRow.querySelectorAll('.filter-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = btn.dataset.preset;
+          presetRow.querySelectorAll('.filter-chip').forEach(b => b.classList.toggle('active', b === btn));
+          if (p === 'challenge') {
+            state.showMoveEval = false; state.showBrilliantOnly = false;
+            state.showEnginePanel = false; state.showEvalBar = false; state.showEvalGraph = false;
+          } else if (p === 'friendly') {
+            state.showMoveEval = true; state.showBrilliantOnly = false;
+            state.showEnginePanel = false; state.showEvalBar = true; state.showEvalGraph = true;
+          } else {
+            state.showMoveEval = true; state.showBrilliantOnly = false;
+            state.showEnginePanel = true; state.showEvalBar = true; state.showEvalGraph = true;
+          }
+          saveProgress();
+          applyAssistantVisibility();
+          renderBadgeOverlay();
+          renderMoveHistory();
+          updateEnginePanel();
+        });
+      });
+    }
+
+    // Unified Settings & Player Profile Modal
+    const openSettings = () => {
+      if ($('profileNameInput')) $('profileNameInput').value = state.playerName || '';
+      if ($('profileAvatarInput')) $('profileAvatarInput').value = state.playerAvatar || '👤';
+      if ($('profileFlagSelect')) $('profileFlagSelect').value = state.playerFlag || '🇪🇬';
+      updateProfileUI();
+      if ($('settingsModal')) $('settingsModal').classList.remove('hidden');
+    };
+    const closeSettings = () => $('settingsModal')?.classList.add('hidden');
+    if ($('btnOpenSettings')) $('btnOpenSettings').addEventListener('click', openSettings);
+    if ($('sidebarProfileBtn')) $('sidebarProfileBtn').addEventListener('click', openSettings);
+    if ($('closeSettingsBtn')) $('closeSettingsBtn').addEventListener('click', closeSettings);
+    if ($('btnSettingsClose2')) $('btnSettingsClose2').addEventListener('click', closeSettings);
+    if ($('btnSettingsFullscreen')) $('btnSettingsFullscreen').addEventListener('click', () => $('fullscreenToggleBtn')?.click());
+    if ($('btnSaveProfile')) $('btnSaveProfile').addEventListener('click', () => {
+      state.playerName = ($('profileNameInput')?.value || '').trim() || 'أنت';
+      state.playerAvatar = ($('profileAvatarInput')?.value || '').trim() || '👤';
+      state.playerFlag = $('profileFlagSelect')?.value || '🇪🇬';
+      saveProgress();
+      updatePlayerBars();
+      closeSettings();
+    });
+
+    // Bottom Quick Action Bar & End-of-game Review Card
+    if ($('btnQaResign')) $('btnQaResign').addEventListener('click', () => {
+      if (state.gameMode === 'online' && state.onlineConnected) {
+        $('btnOnlineResign')?.click();
+      } else if (!state.game.getStatus().over && state.moveRecords.length > 0) {
+        updateBotSpeech('lose', 'استسلمت! لا تقلق، راجع المباراة وشوف أين كانت الفرص.');
+        $('endGameReviewCard')?.classList.remove('hidden');
+        openSummaryModal();
+      }
+    });
+    if ($('btnQaUndo')) $('btnQaUndo').addEventListener('click', () => $('btnUndo')?.click());
+    if ($('btnQaHint')) $('btnQaHint').addEventListener('click', () => $('btnHint')?.click());
+    if ($('btnQaPgn')) $('btnQaPgn').addEventListener('click', () => $('btnCopyPgn')?.click());
+    if ($('btnQaSettings')) $('btnQaSettings').addEventListener('click', openSettings);
+    if ($('btnEndGameReview')) $('btnEndGameReview').addEventListener('click', openSummaryModal);
+    if ($('btnEndNewBot')) $('btnEndNewBot').addEventListener('click', () => {
+      $('botRosterCard')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    if ($('btnEndRematch')) $('btnEndRematch').addEventListener('click', startNewGame);
+    updateProfileUI();
+    updateBotSpeech('start');
     if ($('engineSelect')) {
       $('engineSelect').value = state.engineKind || 'stockfish';
       $('engineSelect').addEventListener('change', (e) => {

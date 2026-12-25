@@ -100,6 +100,7 @@
     excellent: { key: 'excellent', labelAr: 'ممتازة',   symbol: '✓',  color: '#84cc16' },
     good:      { key: 'good',      labelAr: 'جيدة',     symbol: '○',  color: '#65a30d' },
     book:      { key: 'book',      labelAr: 'نظرية',    symbol: '📖', color: '#d97706' },
+    tricky:    { key: 'tricky',    labelAr: 'فخ / مخادعة', symbol: '🪤', color: '#a855f7' },
     inaccuracy:{ key: 'inaccuracy',labelAr: 'غير دقيقة', symbol: '?!', color: '#facc15' },
     mistake:   { key: 'mistake',   labelAr: 'خطأ',      symbol: '?',  color: '#f97316' },
     miss:      { key: 'miss',      labelAr: 'ميس',      symbol: '✕',  color: '#f43f5e' },
@@ -331,6 +332,48 @@
     return null;
   }
 
+  function detectTrapMove(gameAfter, playedMove, playedScore) {
+    // Only consider positions where the player hasn't blatantly blundered
+    if (playedScore < -180 || gameAfter.getStatus().over) return null;
+    const oppMoves = gameAfter.generateLegalMoves(gameAfter.turn);
+    if (oppMoves.length < 2) return null;
+
+    // Prioritize tempting captures (especially capturing the moved piece = poisoned piece!)
+    const captures = oppMoves
+      .filter(m => m.captured)
+      .sort((a, b) => {
+        const aHit = (a.toR === playedMove.toR && a.toC === playedMove.toC) ? 1000 : 0;
+        const bHit = (b.toR === playedMove.toR && b.toC === playedMove.toC) ? 1000 : 0;
+        return (bHit + (PIECE_VALUE[b.captured] || 0)) - (aHit + (PIECE_VALUE[a.captured] || 0));
+      })
+      .slice(0, 4);
+
+    if (captures.length === 0) return null;
+
+    // Check if the best response for opponent exists vs. a tempting capture that loses big
+    const oppScored = analyzePosition(gameAfter, 1);
+    if (oppScored.length < 2) return null;
+    const oppBestScore = oppScored[0].score; // from opponent's perspective
+
+    for (const cap of captures) {
+      const capEntry = oppScored.find(e => e.uci === cap.uci);
+      if (!capEntry) continue;
+      // If taking the bait gives opponent a massive drop (losing >= 250cp or mate) compared to their best safe reply
+      const trapDrop = oppBestScore - capEntry.score;
+      if (trapDrop >= 250 || (capEntry.score <= -MATE_SCORE + 500 && oppBestScore > -MATE_SCORE + 500)) {
+        const tmp = gameAfter.clone();
+        const tm = tmp.makeMove(cap.fromR, cap.fromC, cap.toR, cap.toC, cap.promo || 'q');
+        return {
+          trapSan: tm ? tm.san : cap.uci,
+          trapUci: cap.uci,
+          isBaitPiece: cap.toR === playedMove.toR && cap.toC === playedMove.toC,
+          swingCp: Math.min(9900, trapDrop)
+        };
+      }
+    }
+    return null;
+  }
+
   function classifyMove(gameBefore, playedMove, gameAfter, prevHistoryKey) {
     const color = playedMove.color;
     const analysisDepth = 2;
@@ -369,6 +412,11 @@
     const movedPieceHanging = hangingAfter.find(h => h.r === playedMove.toR && h.c === playedMove.toC);
     const isSacrifice = !!(movedPieceHanging && movedPieceHanging.val >= 300 && !playedMove.captured);
 
+    // Check if this move sets a tricky trap (poisoned piece / tempting capture loses big!)
+    const trapInfo = (!playedMove.isCheckmate && cpLoss <= 160 && playedScore >= -180)
+      ? detectTrapMove(gameAfter, playedMove, playedScore)
+      : null;
+
     // Classify!
     let clsKey = 'good';
     if (playedMove.isCheckmate) {
@@ -377,6 +425,8 @@
       clsKey = 'book';
     } else if (isSacrifice && cpLoss <= 30 && playedScore >= 180) {
       clsKey = 'brilliant';
+    } else if (trapInfo && cpLoss <= 160 && (trapInfo.isBaitPiece || trapInfo.swingCp >= 300)) {
+      clsKey = 'tricky';
     } else if (
       cpLoss <= 15 &&
       secondEntry &&
@@ -440,6 +490,10 @@
       reasons.push(`نقلة رائعة! هذه كانت تقريباً النقلة الوحيدة القوية في الموقف وتمنحك أفضلية كبيرة أو تنقذك من خطر حقيقي.`);
     } else if (clsKey === 'book') {
       reasons.push(`نقلة افتتاحية نظرية صحيحة ضمن «${bookEntry.name}». أنت تلعب حسب قواعد الافتتاح السليمة!`);
+    } else if (clsKey === 'tricky') {
+      const baitMsg = trapInfo.isBaitPiece ? `بتُرك الـ${pName} كطُعم مسموم` : 'بنقلة مخادعة';
+      const swingStr = trapInfo.swingCp >= 5000 ? 'كش مات / خسارة فادحة' : `خسارة حوالي ${(trapInfo.swingCp / 100).toFixed(1)} بيدق`;
+      reasons.push(`🪤 نقلة فخ / مخادعة! نصبت فخاً ذكياً ${baitMsg} — لو الخصم طمع ولعب ${trapInfo.trapSan} هيقع في الفخ (${swingStr})!`);
     } else if (clsKey === 'miss') {
       if (bestEntry && bestEntry.move.captured) {
         reasons.push(`✕ ميس (فرصة ضائعة): فوّت أكل ${PIECE_NAME_AR[bestEntry.move.captured]} بالنقلة ${bestSan}! موقفك لم ينهار لكنك ضيّعت مكسباً واضحاً.`);
@@ -510,6 +564,7 @@
       bestMove: bestEntry ? bestEntry.move : null,
       bestSan,
       isBook,
+      trapInfo,
       explanationAr: reasons.join(' ')
     };
   }
@@ -539,6 +594,7 @@
         excellent: ['شغل نظيف أوي! نقلة ممتازة ومكملة ضغطك!'],
         good: ['تمام، نقلة كويسة ومش وحشة، كمّل!'],
         book: ['آها! شغل نظري ومحفوظ، برافو عليك!'],
+        tricky: ['يا عيني على المكر! ده فخ محترم، لو أكل هيقع!', 'أوووه! نقلة مخادعة جداً! يا ترى هيبلع الطُعم؟'],
         inaccuracy: ['ممم... مش أسوأ حاجة، بس كان في أقوى من كده!', 'استنى شوية، فوتّ فرصة أحسن هنا!'],
         mistake: ['آخ! غلطة واضحة شوية، خلي بالك من الموقف!', 'أوه لا! دي سابت للخصم نفس يتنفس فيه!'],
         miss: ['أوووه! ضيّعت فرصة ذهبية يا كابتن (ميس)!', 'آه دي كانت هتكسبك الجيم! فوّت ضربة واضحة!'],
@@ -569,6 +625,10 @@
         book: [
           'Book move! Classical opening theory, nice and easy!',
           'Straight out of the opening book. Love the discipline!'
+        ],
+        tricky: [
+          'Ooh, sneaky trap! Let us see if they take the bait!',
+          'What a tricky move! Pure poison on the board!'
         ],
         inaccuracy: [
           'Ehhh, slight inaccuracy. Not the end of the world, but there was a stronger move.',
@@ -605,6 +665,7 @@
         excellent: ['عمل طيب جداً، نقلة قريبة من المثالية.'],
         good: ['نقلة سليمة ومتزنة، واصل على هذا النهج.'],
         book: ['بداية صحيحة وفق قواعد الافتتاح المعتمدة.'],
+        tricky: ['نقلة مخادعة ذكية! انتظر لنرى إن كان الخصم سينتبه للفخ.'],
         inaccuracy: ['لا بأس، لكن حاول البحث عن مربع أنشط لقطعك.'],
         mistake: ['تمهّل قليلاً، هذه النقلة منحت الخصم أفضلية.'],
         blunder: ['انتبه يا بني، هذه غلطة كبيرة. راجع القطع غير المحمية قبل أن تنقل.']
@@ -616,6 +677,7 @@
         excellent: ['Very solid play. Keep it steady.'],
         good: ['A sensible and balanced move.'],
         book: ['Correct opening theory. Well done.'],
+        tricky: ['A clever trap! Let us see if your opponent spots the danger.'],
         inaccuracy: ['Acceptable, though there was a slightly stronger square.'],
         mistake: ['Slow down. That gave your opponent an advantage.'],
         blunder: ['Be careful. That is a major mistake. Always verify undefended pieces first.']
@@ -637,6 +699,7 @@
         excellent: ['ضغط ممتاز، واصل الهجوم!'],
         good: ['موقفك متماسك، جهّز للهجمة القادمة.'],
         book: ['تموضع افتتاحي سليم، استعد للوسط.'],
+        tricky: ['كمين تكتيكي! إذا طمع الخصم فسيسقط في الفخ!'],
         inaccuracy: ['أضعفت إيقاع الهجوم قليلاً، ركّز أكثر.'],
         mistake: ['ثغرة في الدفاع! الخصم قد يستغلها فوراً.'],
         blunder: ['خطر فادح! كشفت جبهتك وتركت هدفاً مجانياً للخصم!']
@@ -648,6 +711,7 @@
         excellent: ['Strong pressure! Keep attacking!'],
         good: ['Solid setup. Prepare the next strike.'],
         book: ['Good opening formation. Control the center.'],
+        tricky: ['Tactical ambush! If they get greedy, they fall right in!'],
         inaccuracy: ['You lost a bit of initiative. Stay sharp.'],
         mistake: ['Defensive gap! Your opponent can strike now.'],
         blunder: ['Critical danger! You left a free target on the board!']
@@ -669,6 +733,7 @@
         excellent: ['ممتاز! ماشي بخطوات ثابتة وحلوة!'],
         good: ['جميل جداً، نقلة لطيفة ومرتبة!'],
         book: ['بداية شيك أوي على أصول اللعبة!'],
+        tricky: ['يا سلام على الذكاء! نصبت فخ لطيف أوي، هنشوف هيقع فيه ولا لأ!'],
         inaccuracy: ['قريبة جداً! بس في نقلة ألطف وأقوى شوية.'],
         mistake: ['ولا يهمك، غلطة بسيطة ونتعلم منها سوا!'],
         blunder: ['آه خد بالك بس المرة دي! مفيش مشكلة، اضغط تراجع وجرّب النقلة الأفضل.']
@@ -680,6 +745,7 @@
         excellent: ['Great progress! Very nice move!'],
         good: ['Nice and clean! Keep going!'],
         book: ['Classic opening move, well done!'],
+        tricky: ['Ooh, clever little trap! Let us see if they take it!'],
         inaccuracy: ['So close! There is an even stronger option.'],
         mistake: ['No worries at all! Every mistake helps us learn.'],
         blunder: ['Oops, watch out there! Hit undo and try the green arrow move.']
