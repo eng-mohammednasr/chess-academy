@@ -3922,8 +3922,51 @@
     }
 
     function makeInviteLink(code) {
-      const base = window.location.href.split('#')[0];
+      const host = (window.location.hostname || '').toLowerCase();
+      const isLocal = !host || host === 'chess.academy' || host === 'localhost' || host === '127.0.0.1' || window.location.protocol === 'file:';
+      const base = isLocal
+        ? 'https://eng-mohammednasr.github.io/chess-academy/'
+        : window.location.href.split('#')[0];
       return `${base}#room=${code}`;
+    }
+
+    function getPeerConfig() {
+      return {
+        config: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:global.stun.twilio.com:3478' }
+          ]
+        }
+      };
+    }
+
+    function copyTextSafe(val, okMsg) {
+      const done = () => showBanner(okMsg, '#22c55e', 2000);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).then(done).catch(() => {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = val;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            done();
+          } catch (_) {}
+        });
+      } else {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = val;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          done();
+        } catch (_) {}
+      }
     }
 
     function destroyOnline() {
@@ -4060,6 +4103,8 @@
     function wireOnlineConn(conn, isHost) {
       state.onlineConn = conn;
       conn.on('open', () => {
+        state.gameMode = 'online';
+        if ($('gameModeSelect')) $('gameModeSelect').value = 'online';
         setOnlineStatus('متصل ✅', true);
         if ($('onlineMatchControls')) $('onlineMatchControls').classList.remove('hidden');
         if ($('onlineChatWrap')) $('onlineChatWrap').classList.remove('hidden');
@@ -4069,15 +4114,19 @@
           const guestColor = hostColor === 'w' ? 'b' : 'w';
           conn.send({ type: 'init', guestColor, timeControl: $('timeControlSelect').value || '0' });
           startNewGame();
-          showBanner('✅ صاحبك انضم للغرفة! ابدأوا اللعب!', '#22c55e');
-          setTimeout(() => { if (!state.game.getStatus().over && !state.onlineGameEnded) hideBanner(); }, 2200);
+          showBanner('✅ صاحبك انضم للغرفة! ابدأوا اللعب!', '#22c55e', 3000);
         }
+        applyAssistantVisibility();
       });
       conn.on('data', handleOnlineData);
+      conn.on('error', (err) => {
+        setOnlineStatus('خطأ اتصال', false);
+        showBanner('⚠️ خطأ في الاتصال بصاحبك: ' + (err.type || err.message || ''), '#ef4444', 3500);
+      });
       conn.on('close', () => {
         setOnlineStatus('انقطع الاتصال', false);
         if ($('onlineMatchControls')) $('onlineMatchControls').classList.add('hidden');
-        showBanner('⚠️ انقطع اتصال صاحبك.', '#f97316');
+        showBanner('⚠️ انقطع اتصال صاحبك.', '#f97316', 3500);
       });
     }
 
@@ -4135,23 +4184,30 @@
         return;
       }
       destroyOnline();
+      state.gameMode = 'online';
+      if ($('gameModeSelect')) $('gameModeSelect').value = 'online';
+      setSideSubTab('online');
       const code = 'CH' + Math.random().toString(36).slice(2, 7).toUpperCase();
       state.onlineRoomCode = code;
       state.onlineRole = 'host';
       setOnlineStatus('جاري إنشاء الغرفة...', false);
 
-      const peer = new window.Peer('chessacad-' + code);
+      const peer = new window.Peer('chessacad-' + code, getPeerConfig());
       state.onlinePeer = peer;
       peer.on('open', () => {
         setOnlineStatus('في انتظار صاحبك...', false);
         if ($('onlineRoomCodeOut')) $('onlineRoomCodeOut').value = code;
         if ($('onlineLinkOut')) $('onlineLinkOut').value = makeInviteLink(code);
         if ($('onlineRoomInfo')) $('onlineRoomInfo').classList.remove('hidden');
+        showBanner('🔗 تم إنشاء الغرفة! انسخ اللينك وابعته لصاحبك.', '#22c55e', 3000);
       });
       peer.on('connection', conn => wireOnlineConn(conn, true));
+      peer.on('disconnected', () => {
+        try { peer.reconnect(); } catch (_) {}
+      });
       peer.on('error', err => {
         setOnlineStatus('خطأ في الاتصال', false);
-        alert('تأكد من وجود إنترنت عند استخدام اللعب أونلاين: ' + (err.type || err.message));
+        showBanner('⚠️ تأكد من وجود إنترنت عند اللعب أونلاين: ' + (err.type || err.message), '#ef4444', 4500);
       });
     }
 
@@ -4161,21 +4217,24 @@
         return;
       }
       const code = extractRoomCode(rawCode);
-      if (!code) { alert('أدخل كود غرفة أو لينك صحيح.'); return; }
+      if (!code) { showBanner('⚠️ أدخل كود غرفة أو لينك صحيح.', '#f59e0b', 3000); return; }
       destroyOnline();
+      state.gameMode = 'online';
+      if ($('gameModeSelect')) $('gameModeSelect').value = 'online';
+      setSideSubTab('online');
       state.onlineRoomCode = code;
       state.onlineRole = 'guest';
       setOnlineStatus('جاري الاتصال بالغرفة...', false);
 
-      const peer = new window.Peer();
+      const peer = new window.Peer(getPeerConfig());
       state.onlinePeer = peer;
       peer.on('open', () => {
-        const conn = peer.connect('chessacad-' + code);
+        const conn = peer.connect('chessacad-' + code, { reliable: true });
         wireOnlineConn(conn, false);
       });
       peer.on('error', err => {
         setOnlineStatus('تعذر الاتصال', false);
-        alert('لم يتم العثور على الغرفة أو لا يوجد إنترنت: ' + (err.type || err.message));
+        showBanner('⚠️ لم يتم العثور على الغرفة أو لا يوجد إنترنت: ' + (err.type || err.message), '#ef4444', 4500);
       });
     }
 
@@ -4185,22 +4244,18 @@
       joinOnlineRoom($('onlineJoinInput').value);
     });
     if ($('btnCopyRoomCode')) $('btnCopyRoomCode').addEventListener('click', () => {
-      const val = $('onlineRoomCodeOut').value;
-      if (navigator.clipboard) navigator.clipboard.writeText(val).catch(() => {});
-      showBanner('📋 تم نسخ كود الغرفة!', '#22c55e');
-      setTimeout(() => hideBanner(), 1600);
+      copyTextSafe($('onlineRoomCodeOut').value, '📋 تم نسخ كود الغرفة!');
     });
     if ($('btnCopyRoomLink')) $('btnCopyRoomLink').addEventListener('click', () => {
-      const val = $('onlineLinkOut').value;
-      if (navigator.clipboard) navigator.clipboard.writeText(val).catch(() => {});
-      showBanner('🔗 تم نسخ لينك الدعوة!', '#22c55e');
-      setTimeout(() => hideBanner(), 1600);
+      copyTextSafe($('onlineLinkOut').value, '🔗 تم نسخ لينك الدعوة!');
     });
 
     // Auto-join if opened with #room=XXXX link
     const hashMatch = window.location.hash.match(/room=([A-Za-z0-9_-]+)/i);
     if (hashMatch) {
+      state.gameMode = 'online';
       if ($('gameModeSelect')) $('gameModeSelect').value = 'online';
+      setSideSubTab('online');
       if ($('onlinePanelCard')) $('onlinePanelCard').classList.remove('hidden');
       if ($('onlineJoinInput')) $('onlineJoinInput').value = hashMatch[1].toUpperCase();
       setTimeout(() => joinOnlineRoom(hashMatch[1]), 600);
