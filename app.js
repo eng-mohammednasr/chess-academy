@@ -748,7 +748,7 @@
 
   function applyAssistantVisibility() {
     const locked = isOnlineFairPlayLocked();
-    const showCoach = state.showMoveEval && !locked;
+    const showCoach = (state.showMoveEval || state.showBrilliantOnly) && !locked;
     const showEng = state.showEnginePanel && !locked;
     const showBar = state.showEvalBar && !locked;
     const showGraph = state.showEvalGraph && !locked;
@@ -1217,11 +1217,11 @@
 
   function renderBadgeOverlay() {
     const el = $('moveBadgeOverlay');
-    if (!state.badgeOverlay || !state.badgeOverlay.sq || (state.view === 'play' && !canShowMoveEval())) {
+    if (!state.badgeOverlay || !state.badgeOverlay.sq || (state.view === 'play' && (isOnlineFairPlayLocked() || (!state.showMoveEval && !state.showBrilliantOnly)))) {
       el.classList.add('hidden');
       return;
     }
-    if (state.view === 'play' && state.showBrilliantOnly && state.reviewIdx === null && state.badgeOverlay.key !== 'brilliant') {
+    if (state.view === 'play' && !state.showMoveEval && state.showBrilliantOnly && state.reviewIdx === null && state.badgeOverlay.key !== 'brilliant') {
       el.classList.add('hidden');
       return;
     }
@@ -1722,9 +1722,9 @@
         const moveAcc = analysis.cls.key === 'book' ? 100 : accuracyFromCpLoss(analysis.cpLoss);
         state.playerAccList.push(moveAcc);
 
-        if (canShowMoveEval()) {
+        if (!isOnlineFairPlayLocked() && (state.showMoveEval || state.showBrilliantOnly)) {
           const isBrilliant = analysis.cls.key === 'brilliant';
-          const showThisMove = !state.showBrilliantOnly || isBrilliant;
+          const showThisMove = state.showMoveEval || isBrilliant;
           if (showThisMove) {
             state.badgeOverlay = {
               sq: move.to,
@@ -1877,9 +1877,9 @@
           state.moveRecords[aiRecIdx].analysis = aiAnalysis;
           state.moveRecords[aiRecIdx].evalWhite = aiAnalysis.evalAfterWhite;
 
-          if (state.lastMove === executed && canShowMoveEval()) {
+          if (state.lastMove === executed && !isOnlineFairPlayLocked() && (state.showMoveEval || state.showBrilliantOnly)) {
             const isAiBrilliant = aiAnalysis.cls.key === 'brilliant';
-            const showAiMove = !state.showBrilliantOnly || isAiBrilliant;
+            const showAiMove = state.showMoveEval || isAiBrilliant;
             if (showAiMove) {
               state.badgeOverlay = {
                 sq: executed.to,
@@ -1901,7 +1901,7 @@
             renderArrows();
           }
           if (executed.isCheckmate) playSound('checkmate');
-          else if ((!state.showBrilliantOnly && ['great', 'tricky', 'blunder', 'mistake', 'miss'].includes(aiAnalysis.cls.key)) || aiAnalysis.cls.key === 'brilliant') {
+          else if ((state.showMoveEval && ['great', 'tricky', 'blunder', 'mistake', 'miss'].includes(aiAnalysis.cls.key)) || aiAnalysis.cls.key === 'brilliant') {
             playSound(aiAnalysis.cls.key);
           }
           renderMoveHistory();
@@ -2737,7 +2737,7 @@
       const b = state.moveRecords[i + 1];
       const cell = (rec, idx) => {
         if (!rec) return '<div class="move-cell"></div>';
-        const sym = (rec.analysis && canShowMoveEval() && (!state.showBrilliantOnly || rec.analysis.cls.key === 'brilliant'))
+        const sym = (rec.analysis && !isOnlineFairPlayLocked() && (state.showMoveEval || (state.showBrilliantOnly && rec.analysis.cls.key === 'brilliant')))
           ? `<span class="move-sym" style="background:${rec.analysis.cls.color};color:#fff">${rec.analysis.cls.symbol}</span>`
           : '';
         const activeCls = state.reviewIdx === idx ? 'active-review' : '';
@@ -3543,10 +3543,8 @@
         renderBadgeOverlay();
         renderMoveHistory();
         if (key === 'showBrilliantOnly' && state.showBrilliantOnly) {
-          state.arrows = [];
-          const found = highlightAvailableBrilliantMove(true);
-          if (!found) renderArrows();
-        } else if (key === 'showMoveEval' && !state.showMoveEval) {
+          highlightAvailableBrilliantMove(true);
+        } else if (key === 'showMoveEval' && !state.showMoveEval && !state.showBrilliantOnly) {
           stopCoachAudio();
           state.arrows = [];
           renderArrows();
