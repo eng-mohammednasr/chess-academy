@@ -199,7 +199,15 @@
             </div>
           </div>
 
-          <div class="panel-card">
+          <!-- Clean Side-Panel Sub-Tabs (decluttered Chess.com-style layout!) -->
+          <div class="side-subtabs" id="sideSubTabs" role="tablist" aria-label="تبويبات اللوحة">
+            <button class="side-subtab active" data-sptab="game" type="button">📜 الجيم</button>
+            <button class="side-subtab" data-sptab="bots" type="button">🤖 البوتات</button>
+            <button class="side-subtab" data-sptab="analysis" type="button">🧠 التحليل</button>
+            <button class="side-subtab" data-sptab="online" type="button">🌐 أونلاين</button>
+          </div>
+
+          <div class="panel-card" data-sp-tab="bots">
             <div class="card-header">
               <h2>إعدادات المباراة</h2>
               <span class="mini-tag" id="gameStatusTag">جاهز للعب</span>
@@ -279,7 +287,7 @@
           </div>
 
           <!-- Online Play with Friends Card -->
-          <div class="panel-card online-card hidden" id="onlinePanelCard">
+          <div class="panel-card online-card hidden" id="onlinePanelCard" data-sp-tab="online">
             <div class="card-header">
               <h3>🌐 العب مع صاحبك أونلاين</h3>
               <span class="mini-tag" id="onlineStatusTag">غير متصل</span>
@@ -347,7 +355,7 @@
           </div>
 
           <!-- Bots & Top-10 Legends Roster (100% Offline) -->
-          <div class="panel-card" id="botRosterCard">
+          <div class="panel-card" id="botRosterCard" data-sp-tab="bots">
             <div class="card-header">
               <h3>🤖 بوتات متنوعة وأساطير الشطرنج (أوفلاين)</h3>
               <span class="mini-tag" id="selectedBotBadge">بوت مخصص</span>
@@ -356,7 +364,7 @@
           </div>
 
           <!-- Coach Feedback Card -->
-          <div class="panel-card coach-card" id="coachCard">
+          <div class="panel-card coach-card" id="coachCard" data-sp-tab="game">
             <div class="coach-header">
               <div class="coach-title">
                 <span class="coach-icon" id="coachAvatarIcon">🔥</span>
@@ -402,7 +410,7 @@
           </div>
 
           <!-- Live Engine Panel (Top 3 Moves) -->
-          <div class="panel-card engine-card" id="engineCard">
+          <div class="panel-card engine-card" id="engineCard" data-sp-tab="analysis">
             <div class="card-header">
               <h3>🤖 المحرك المباشر (أقوى 3 نقلات)</h3>
               <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
@@ -428,7 +436,7 @@
           </div>
 
           <!-- Accuracy & Counts -->
-          <div class="panel-card stats-card" id="statsCard">
+          <div class="panel-card stats-card" id="statsCard" data-sp-tab="analysis">
             <div class="card-header">
               <h3>دقتك وإحصائيات النقلات</h3>
               <span class="accuracy-pill" id="accuracyPill">—</span>
@@ -449,7 +457,7 @@
           </div>
 
           <!-- Move History & Game Review -->
-          <div class="panel-card history-card">
+          <div class="panel-card history-card" data-sp-tab="game">
             <div class="card-header">
               <h3>سجل النقلات ومراجعة المباراة</h3>
               <span class="muted" id="moveCountText">0 نقلة</span>

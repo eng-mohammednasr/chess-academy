@@ -1913,6 +1913,48 @@ body.hide-coords .coord-file {
   color: var(--muted);
 }
 
+/* Clean Side-Panel Sub-Tabs (declutters the play panel into Game / Bots / Analysis / Online) */
+.side-subtabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  padding: 4px;
+  background: rgba(15, 20, 26, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+}
+.side-subtab {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 7px 4px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+.side-subtab:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #f8fafc;
+}
+.side-subtab.active {
+  background: rgba(129, 182, 76, 0.25);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(129, 182, 76, 0.55);
+}
+#view-play[data-active-sptab="game"] [data-sp-tab]:not([data-sp-tab="game"]),
+#view-play[data-active-sptab="bots"] [data-sp-tab]:not([data-sp-tab="bots"]),
+#view-play[data-active-sptab="analysis"] [data-sp-tab]:not([data-sp-tab="analysis"]),
+#view-play[data-active-sptab="online"] [data-sp-tab]:not([data-sp-tab="online"]) {
+  display: none !important;
+}
+#view-play[data-active-sptab="online"] #onlinePanelCard {
+  display: block !important;
+}
+
 /* Miss Classification Badge */
 .class-badge.miss { background: #f43f5e; color: #fff; }
 .stat-chip.miss span { color: #fb7185; }

@@ -3612,6 +3612,23 @@
       closeSettings();
     });
 
+    // Clean Side-Panel Sub-Tabs switcher (Game / Bots / Analysis / Online)
+    const setSideSubTab = (tab) => {
+      const vp = $('view-play');
+      if (vp) vp.setAttribute('data-active-sptab', tab);
+      document.querySelectorAll('#sideSubTabs .side-subtab').forEach(b => {
+        b.classList.toggle('active', b.dataset.sptab === tab);
+      });
+      if (tab === 'online' && $('gameModeSelect') && $('gameModeSelect').value !== 'online') {
+        $('onlinePanelCard')?.classList.remove('hidden');
+      }
+      if (tab === 'analysis') updateEnginePanel();
+    };
+    document.querySelectorAll('#sideSubTabs .side-subtab').forEach(btn => {
+      btn.addEventListener('click', () => setSideSubTab(btn.dataset.sptab));
+    });
+    setSideSubTab('game');
+
     // Bottom Quick Action Bar & End-of-game Review Card
     if ($('btnQaResign')) $('btnQaResign').addEventListener('click', () => {
       if (state.gameMode === 'online' && state.onlineConnected) {
