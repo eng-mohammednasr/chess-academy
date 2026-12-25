@@ -1008,6 +1008,7 @@
     boardEl.innerHTML = '';
 
     const activeGame = getDisplayGame();
+    const status = activeGame.getStatus();
     const inCheckColor = activeGame.inCheck() ? activeGame.turn : null;
     const kingCheckRc = inCheckColor ? activeGame.findKing(inCheckColor) : null;
 
@@ -1069,6 +1070,19 @@
           if (state.lastMove && state.lastMove.toR === r && state.lastMove.toC === c && !(state.dragState && state.dragState.moved)) {
             const svgEl = sqEl.querySelector('.piece-svg');
             if (svgEl) svgEl.classList.add('piece-land');
+          }
+          // Chess.com-style King end-of-game badges (👑 winner, # checkmate, ½ draw)
+          if (p.type === 'k' && status.over) {
+            const kb = document.createElement('span');
+            if (status.type === 'checkmate') {
+              const isWin = status.winner === p.color;
+              kb.className = 'king-end-badge ' + (isWin ? 'win' : 'lose');
+              kb.textContent = isWin ? '👑' : '#';
+            } else {
+              kb.className = 'king-end-badge draw';
+              kb.textContent = '½';
+            }
+            sqEl.appendChild(kb);
           }
         }
 
@@ -1740,9 +1754,9 @@
           if (showThisMove) {
             state.badgeOverlay = {
               sq: move.to,
-              key: analysis.cls.key,
-              symbol: analysis.cls.symbol,
-              color: analysis.cls.color
+              key: move.isCheckmate ? 'checkmate' : analysis.cls.key,
+              symbol: move.isCheckmate ? '#' : analysis.cls.symbol,
+              color: move.isCheckmate ? '#e11d48' : analysis.cls.color
             };
           } else {
             state.badgeOverlay = null;
@@ -2661,7 +2675,12 @@
         const rec = state.moveRecords[state.reviewIdx];
         state.lastMove = rec.move;
         if (rec.analysis) {
-          state.badgeOverlay = { sq: rec.move.to, key: rec.analysis.cls.key, symbol: rec.analysis.cls.symbol, color: rec.analysis.cls.color };
+          state.badgeOverlay = {
+            sq: rec.move.to,
+            key: rec.move.isCheckmate ? 'checkmate' : rec.analysis.cls.key,
+            symbol: rec.move.isCheckmate ? '#' : rec.analysis.cls.symbol,
+            color: rec.move.isCheckmate ? '#e11d48' : rec.analysis.cls.color
+          };
           if (rec.analysis.cls.key === 'blunder' || rec.analysis.cls.key === 'mistake' || rec.analysis.cls.key === 'miss') {
             state.arrows.push({ from: rec.move.from, to: rec.move.to, color: rec.analysis.cls.color });
             if (rec.analysis.bestMove) {
