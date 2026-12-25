@@ -95,6 +95,7 @@
           book: ['نظرية افتتاحية!'],
           inaccuracy: ['غير دقيقة قليلاً.'],
           mistake: ['خطأ، انتبه.'],
+          miss: ['فرصة ضائعة (ميس)! كانت هناك نقلة أقوى.'],
           blunder: [m.blunderAr || 'بلندر! خلي بالك من قطعك.']
         },
         reactionsEn: {
@@ -106,6 +107,7 @@
           book: ['Book move!'],
           inaccuracy: ['Slight inaccuracy.'],
           mistake: ['That is a mistake.'],
+          miss: ['That was a miss!'],
           blunder: [m.blunderEn || 'OH NO! Huge blunder!']
         }
       };
@@ -355,6 +357,9 @@
         playWoodTap(ctx, now, vol * 0.38, 300, 180, 1400, 0.032);
       } else if (kind === 'inaccuracy') {
         playTone(ctx, now, 329.63, vol * 0.07, 0.12, 'triangle');
+      } else if (kind === 'miss') {
+        playTone(ctx, now, 349.23, vol * 0.08, 0.11, 'triangle');
+        playTone(ctx, now + 0.075, 293.66, vol * 0.08, 0.14, 'triangle');
       } else if (kind === 'mistake') {
         playTone(ctx, now, 261.63, vol * 0.09, 0.13, 'triangle');
         playTone(ctx, now + 0.08, 220, vol * 0.08, 0.14, 'triangle');
@@ -391,6 +396,7 @@
       dailyDone: 0,
       streak: 1,
       showMoveEval: true,
+      showBrilliantOnly: false,
       showEnginePanel: true,
       showEvalBar: true,
       showEvalGraph: true,
@@ -421,6 +427,7 @@
         dailyDone: state.dailyDone,
         streak: state.streak,
         showMoveEval: state.showMoveEval,
+        showBrilliantOnly: state.showBrilliantOnly,
         showEnginePanel: state.showEnginePanel,
         showEvalBar: state.showEvalBar,
         showEvalGraph: state.showEvalGraph,
@@ -459,7 +466,7 @@
     moveRecords: [], // { move, analysis, color, fenAfter, evalWhite }
     reviewIdx: null, // null = live, -1 = start, 0..N-1 = reviewing move
     dragState: null, // { fromR, fromC, ghostEl, moved, color }
-    playerCounts: { brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, book: 0, inaccuracy: 0, mistake: 0, blunder: 0 },
+    playerCounts: { brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, book: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 },
     playerAccList: [],
     arrows: [], // { from, to, color } - coach/hint arrows
     userArrows: [], // { from, to, color } - player drawn arrows
@@ -526,6 +533,7 @@
     dailyDone: saved.dailyDate === getTodayKey() ? (saved.dailyDone || 0) : 0,
     streak: saved.streak || 1,
     showMoveEval: saved.showMoveEval !== undefined ? saved.showMoveEval : true,
+    showBrilliantOnly: saved.showBrilliantOnly !== undefined ? saved.showBrilliantOnly : false,
     showEnginePanel: saved.showEnginePanel !== undefined ? saved.showEnginePanel : true,
     showEvalBar: saved.showEvalBar !== undefined ? saved.showEvalBar : true,
     showEvalGraph: saved.showEvalGraph !== undefined ? saved.showEvalGraph : true,
@@ -642,6 +650,7 @@
     if ($('btnThreats')) $('btnThreats').classList.toggle('hidden', locked);
 
     if ($('togMoveEval')) $('togMoveEval').classList.toggle('active', state.showMoveEval);
+    if ($('togBrilliantOnly')) $('togBrilliantOnly').classList.toggle('active', state.showBrilliantOnly);
     if ($('togEnginePanel')) $('togEnginePanel').classList.toggle('active', state.showEnginePanel);
     if ($('togEvalBar')) $('togEvalBar').classList.toggle('active', state.showEvalBar);
     if ($('togEvalGraph')) $('togEvalGraph').classList.toggle('active', state.showEvalGraph);
@@ -1095,6 +1104,10 @@
       el.classList.add('hidden');
       return;
     }
+    if (state.view === 'play' && state.showBrilliantOnly && state.reviewIdx === null && state.badgeOverlay.key !== 'brilliant') {
+      el.classList.add('hidden');
+      return;
+    }
     const rc = sqToRc(state.badgeOverlay.sq);
     if (!rc) { el.classList.add('hidden'); return; }
     const vr = state.flipped ? 7 - rc.r : rc.r;
@@ -1480,7 +1493,7 @@
     state.premoves = [];
     state.moveRecords = [];
     state.reviewIdx = null;
-    state.playerCounts = { brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, book: 0, inaccuracy: 0, mistake: 0, blunder: 0 };
+    state.playerCounts = { brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, book: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 };
     state.playerAccList = [];
     state.arrows = [];
     state.userArrows = [];
@@ -1574,29 +1587,38 @@
         state.playerAccList.push(moveAcc);
 
         if (canShowMoveEval()) {
-          state.badgeOverlay = {
-            sq: move.to,
-            symbol: analysis.cls.symbol,
-            color: analysis.cls.color
-          };
+          const isBrilliant = analysis.cls.key === 'brilliant';
+          const showThisMove = !state.showBrilliantOnly || isBrilliant;
+          if (showThisMove) {
+            state.badgeOverlay = {
+              sq: move.to,
+              key: analysis.cls.key,
+              symbol: analysis.cls.symbol,
+              color: analysis.cls.color
+            };
+          } else {
+            state.badgeOverlay = null;
+          }
           if (move.isCheckmate) {
             playSound('checkmate');
           } else if (move.promo) {
             playSound('promotion');
-          } else if (analysis.cls.key === 'blunder' || analysis.cls.key === 'mistake') {
-            state.arrows.push({ from: move.from, to: move.to, color: '#ef4444' });
+          } else if (showThisMove && (analysis.cls.key === 'blunder' || analysis.cls.key === 'mistake' || analysis.cls.key === 'miss')) {
+            state.arrows.push({ from: move.from, to: move.to, color: analysis.cls.color });
             if (analysis.bestMove) {
               state.arrows.push({ from: rcToSq(analysis.bestMove.fromR, analysis.bestMove.fromC), to: rcToSq(analysis.bestMove.toR, analysis.bestMove.toC), color: '#22c55e' });
             }
             playSound(analysis.cls.key);
-          } else if (analysis.cls.key === 'brilliant' || analysis.cls.key === 'great') {
+          } else if (isBrilliant || (showThisMove && analysis.cls.key === 'great')) {
             state.arrows.push({ from: move.from, to: move.to, color: analysis.cls.color });
             playSound(analysis.cls.key);
-            addXp(analysis.cls.key === 'brilliant' ? 20 : 10);
-          } else {
+            addXp(isBrilliant ? 20 : 10);
+          } else if (showThisMove) {
             playSound(analysis.cls.key);
+          } else if (analysis.cls.key === 'great') {
+            addXp(10);
           }
-          updateCoachCard(move, analysis);
+          if (showThisMove) updateCoachCard(move, analysis);
         }
 
         updateStatsUI();
@@ -1645,7 +1667,7 @@
 
     const showBest = analysis.bestMove &&
       analysis.bestMove.uci !== move.uci &&
-      ['inaccuracy', 'mistake', 'blunder'].includes(analysis.cls.key);
+      ['inaccuracy', 'mistake', 'miss', 'blunder'].includes(analysis.cls.key);
     if (showBest) {
       $('coachBestMoveText').textContent = analysis.bestSan || '';
       $('coachBestBox').classList.remove('hidden');
@@ -1708,23 +1730,30 @@
           state.moveRecords[aiRecIdx].evalWhite = aiAnalysis.evalAfterWhite;
 
           if (state.lastMove === executed && canShowMoveEval()) {
-            state.badgeOverlay = {
-              sq: executed.to,
-              symbol: aiAnalysis.cls.symbol,
-              color: aiAnalysis.cls.color
-            };
-            if (aiAnalysis.cls.key === 'blunder' || aiAnalysis.cls.key === 'mistake') {
-              state.arrows = [{ from: executed.from, to: executed.to, color: '#ef4444' }];
-              if (aiAnalysis.bestMove) {
-                state.arrows.push({ from: rcToSq(aiAnalysis.bestMove.fromR, aiAnalysis.bestMove.fromC), to: rcToSq(aiAnalysis.bestMove.toR, aiAnalysis.bestMove.toC), color: '#22c55e' });
+            const isAiBrilliant = aiAnalysis.cls.key === 'brilliant';
+            const showAiMove = !state.showBrilliantOnly || isAiBrilliant;
+            if (showAiMove) {
+              state.badgeOverlay = {
+                sq: executed.to,
+                key: aiAnalysis.cls.key,
+                symbol: aiAnalysis.cls.symbol,
+                color: aiAnalysis.cls.color
+              };
+              if (aiAnalysis.cls.key === 'blunder' || aiAnalysis.cls.key === 'mistake' || aiAnalysis.cls.key === 'miss') {
+                state.arrows = [{ from: executed.from, to: executed.to, color: aiAnalysis.cls.color }];
+                if (aiAnalysis.bestMove) {
+                  state.arrows.push({ from: rcToSq(aiAnalysis.bestMove.fromR, aiAnalysis.bestMove.fromC), to: rcToSq(aiAnalysis.bestMove.toR, aiAnalysis.bestMove.toC), color: '#22c55e' });
+                }
               }
+              $('gameStatusTag').textContent = `الخصم: ${aiAnalysis.cls.symbol} ${aiAnalysis.cls.labelAr}`;
+            } else {
+              state.badgeOverlay = null;
             }
-            $('gameStatusTag').textContent = `الخصم: ${aiAnalysis.cls.symbol} ${aiAnalysis.cls.labelAr}`;
             renderBadgeOverlay();
             renderArrows();
           }
           if (executed.isCheckmate) playSound('checkmate');
-          else if (['brilliant', 'great', 'blunder', 'mistake'].includes(aiAnalysis.cls.key)) {
+          else if ((!state.showBrilliantOnly && ['great', 'blunder', 'mistake', 'miss'].includes(aiAnalysis.cls.key)) || aiAnalysis.cls.key === 'brilliant') {
             playSound(aiAnalysis.cls.key);
           }
           renderMoveHistory();
@@ -2530,7 +2559,7 @@
       const b = state.moveRecords[i + 1];
       const cell = (rec, idx) => {
         if (!rec) return '<div class="move-cell"></div>';
-        const sym = (rec.analysis && canShowMoveEval())
+        const sym = (rec.analysis && canShowMoveEval() && (!state.showBrilliantOnly || rec.analysis.cls.key === 'brilliant'))
           ? `<span class="move-sym" style="background:${rec.analysis.cls.color};color:#fff">${rec.analysis.cls.symbol}</span>`
           : '';
         const activeCls = state.reviewIdx === idx ? 'active-review' : '';
@@ -2571,7 +2600,7 @@
       }
     }
     // Recompute player counts & accuracy accurately
-    const counts = { brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, book: 0, inaccuracy: 0, mistake: 0, blunder: 0 };
+    const counts = { brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, book: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 };
     const accs = [];
     state.moveRecords.forEach(rec => {
       if (rec.color === state.playerColor && rec.analysis) {
@@ -2612,7 +2641,7 @@
         const sideLbl = rec.color === 'w' ? `${num}.` : `${num}...`;
         const an = rec.analysis;
         const clsKey = an ? an.cls.key : 'good';
-        const isBad = clsKey === 'blunder' || clsKey === 'mistake' || clsKey === 'inaccuracy';
+        const isBad = clsKey === 'blunder' || clsKey === 'mistake' || clsKey === 'miss' || clsKey === 'inaccuracy';
         const isSpecial = clsKey === 'brilliant' || clsKey === 'great';
         const badgeHtml = an
           ? `<span class="class-badge ${clsKey}">${an.cls.symbol} ${an.cls.labelAr}</span>`
@@ -2656,6 +2685,7 @@
         <div class="stat-chip book"><span>📖 نظرية</span><b>${state.playerCounts.book}</b></div>
         <div class="stat-chip inaccuracy"><span>?! غير دقيقة</span><b>${state.playerCounts.inaccuracy}</b></div>
         <div class="stat-chip mistake"><span>? خطأ</span><b>${state.playerCounts.mistake}</b></div>
+        <div class="stat-chip miss"><span>✕ ميس</span><b>${state.playerCounts.miss}</b></div>
         <div class="stat-chip blunder"><span>?? بلندر</span><b>${state.playerCounts.blunder}</b></div>
       </div>
       <h4 style="margin:12px 0 4px;font-size:13.5px;">📋 مراجعة كل نقلة + الغلطة + التهديد (اضغط للانتقال للرقعة):</h4>
@@ -3332,8 +3362,8 @@
         applyAssistantVisibility();
         renderBadgeOverlay();
         renderMoveHistory();
-        if (key === 'showMoveEval' && !state.showMoveEval) {
-          stopCoachAudio();
+        if ((key === 'showMoveEval' && !state.showMoveEval) || (key === 'showBrilliantOnly' && state.showBrilliantOnly)) {
+          if (key === 'showMoveEval') stopCoachAudio();
           state.arrows = [];
           renderArrows();
         }
@@ -3341,6 +3371,7 @@
       });
     };
     bindAssistToggle('togMoveEval', 'showMoveEval');
+    bindAssistToggle('togBrilliantOnly', 'showBrilliantOnly');
     bindAssistToggle('togEnginePanel', 'showEnginePanel');
     bindAssistToggle('togEvalBar', 'showEvalBar');
     bindAssistToggle('togEvalGraph', 'showEvalGraph');

@@ -240,6 +240,7 @@
             <!-- Individual Assistant Show/Hide Toggles (hidden/locked in live Online games) -->
             <div class="assist-toggle-bar" id="assistToggleBar">
               <button class="filter-chip active" id="togMoveEval" type="button" title="إظهار أو إخفاء نوع النقلة وشرح الكوتش">🧠 نوع النقلة</button>
+              <button class="filter-chip" id="togBrilliantOnly" type="button" title="إظهار تنبيه النقلات البريلينت فقط في الجيم">!! بريلينت بس</button>
               <button class="filter-chip active" id="togEnginePanel" type="button" title="إظهار أو إخفاء المحرك المباشر">🤖 المحرك</button>
               <button class="filter-chip active" id="togEvalBar" type="button" title="إظهار أو إخفاء شريط التقييم">📊 شريط التقييم</button>
               <button class="filter-chip active" id="togEvalGraph" type="button" title="إظهار أو إخفاء رسم التقييم">📈 الرسم</button>
@@ -411,6 +412,7 @@
               <div class="stat-chip book"><span>📖 نظرية</span><b id="cnt-book">0</b></div>
               <div class="stat-chip inaccuracy"><span>?! غير دقيقة</span><b id="cnt-inaccuracy">0</b></div>
               <div class="stat-chip mistake"><span>? خطأ</span><b id="cnt-mistake">0</b></div>
+              <div class="stat-chip miss"><span>✕ ميس</span><b id="cnt-miss">0</b></div>
               <div class="stat-chip blunder"><span>?? بلندر</span><b id="cnt-blunder">0</b></div>
             </div>
           </div>
@@ -628,6 +630,7 @@
               <div class="legend-item"><span class="class-badge book">📖 نظرية</span><span>نقلة افتتاحية معروفة وصحيحة.</span></div>
               <div class="legend-item"><span class="class-badge inaccuracy">?! غير دقيقة</span><span>تفوت فرصة صغيرة أو تضعف الموقف قليلاً.</span></div>
               <div class="legend-item"><span class="class-badge mistake">? خطأ</span><span>خطأ واضح يعطي الخصم أفضلية ملموسة.</span></div>
+              <div class="legend-item"><span class="class-badge miss">✕ ميس</span><span>فرصة ضائعة! كان عندك مكسب أو قطعة مجانية ولم تلقطها.</span></div>
               <div class="legend-item"><span class="class-badge blunder">?? بلندر</span><span>غلطة قاتلة! تترك قطعة مجانية أو تسمح بكش مات.</span></div>
             </div>
           </div>

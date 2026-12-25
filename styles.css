@@ -1911,6 +1911,98 @@ body.hide-coords .coord-file {
   color: var(--muted);
 }
 
+/* Miss Classification Badge */
+.class-badge.miss { background: #f43f5e; color: #fff; }
+.stat-chip.miss span { color: #fb7185; }
+
+/* Full Mobile & Tablet Responsive Layout (Friends Playing via Phone Link!) */
+.chess-board, .square {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 720px) {
+  .app-shell {
+    padding: 8px 8px 20px;
+  }
+  .topbar {
+    padding: 10px 12px;
+    gap: 8px;
+    border-radius: 14px;
+    margin-bottom: 10px;
+  }
+  .brand-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 21px;
+  }
+  .brand h1 { font-size: 15px; }
+  .subtitle { display: none; }
+  .nav-tabs {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nav-btn {
+    padding: 7px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .header-stats {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .board-row {
+    gap: 6px;
+  }
+  .eval-bar-wrap {
+    width: 22px;
+  }
+  .eval-bar {
+    width: 12px;
+    min-height: 150px;
+  }
+  .player-bar {
+    padding: 6px 9px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .board-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .board-actions .btn-ghost {
+    flex: 1;
+    text-align: center;
+    padding: 6px 5px;
+    font-size: 11px;
+  }
+  .arrows-toolbar {
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  .arrows-tip {
+    display: none;
+  }
+  .badges-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .bots-grid {
+    grid-template-columns: 1fr;
+  }
+  .summary-modal {
+    max-width: 96vw;
+    padding: 14px;
+  }
+  .move-badge-overlay {
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+  }
+}
+
 .slide-piece-overlay {
   position: absolute;
   width: 12.5%;

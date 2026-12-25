@@ -102,6 +102,7 @@
     book:      { key: 'book',      labelAr: 'نظرية',    symbol: '📖', color: '#d97706' },
     inaccuracy:{ key: 'inaccuracy',labelAr: 'غير دقيقة', symbol: '?!', color: '#facc15' },
     mistake:   { key: 'mistake',   labelAr: 'خطأ',      symbol: '?',  color: '#f97316' },
+    miss:      { key: 'miss',      labelAr: 'ميس',      symbol: '✕',  color: '#f43f5e' },
     blunder:   { key: 'blunder',   labelAr: 'بلندر',    symbol: '??', color: '#ef4444' }
   };
 
@@ -385,15 +386,23 @@
       clsKey = 'great';
     } else if (bestEntry && bestEntry.uci === playedUci) {
       clsKey = 'best';
-    } else if (cpLoss <= 12) {
+    } else if (cpLoss <= 14) {
       clsKey = 'best';
-    } else if (cpLoss <= 32) {
+    } else if (cpLoss <= 38) {
       clsKey = 'excellent';
-    } else if (cpLoss <= 70) {
+    } else if (cpLoss <= 85) {
       clsKey = 'good';
-    } else if (cpLoss <= 135) {
+    } else if (cpLoss <= 160) {
       clsKey = 'inaccuracy';
-    } else if (cpLoss <= 260) {
+    } else if (
+      cpLoss >= 200 &&
+      !movedPieceHanging &&
+      (bestScore >= 240 || (bestEntry && bestEntry.move.captured && PIECE_VALUE[bestEntry.move.captured] >= 300)) &&
+      playedScore >= -120
+    ) {
+      // Chess.com-style MISS: you missed a winning tactic / free piece, without hanging your own piece into a losing position
+      clsKey = 'miss';
+    } else if (cpLoss <= 350) {
       clsKey = 'mistake';
     } else {
       clsKey = 'blunder';
@@ -401,6 +410,10 @@
 
     // Override to blunder if player allowed forced mate in 1
     if (playedScore <= -MATE_SCORE + 50 && bestScore > -MATE_SCORE + 50) {
+      clsKey = 'blunder';
+    }
+    // Override to blunder ONLY if player actually left their own Queen/Rook hanging to lose major material
+    if (clsKey === 'mistake' && movedPieceHanging && movedPieceHanging.val >= 500 && cpLoss >= 260) {
       clsKey = 'blunder';
     }
 
@@ -427,6 +440,12 @@
       reasons.push(`نقلة رائعة! هذه كانت تقريباً النقلة الوحيدة القوية في الموقف وتمنحك أفضلية كبيرة أو تنقذك من خطر حقيقي.`);
     } else if (clsKey === 'book') {
       reasons.push(`نقلة افتتاحية نظرية صحيحة ضمن «${bookEntry.name}». أنت تلعب حسب قواعد الافتتاح السليمة!`);
+    } else if (clsKey === 'miss') {
+      if (bestEntry && bestEntry.move.captured) {
+        reasons.push(`✕ ميس (فرصة ضائعة): فوّت أكل ${PIECE_NAME_AR[bestEntry.move.captured]} بالنقلة ${bestSan}! موقفك لم ينهار لكنك ضيّعت مكسباً واضحاً.`);
+      } else {
+        reasons.push(`✕ ميس (فرصة ضائعة): كان عندك نقلة قاضية هي ${bestSan} تمنحك أفضلية كبيرة، لكنك ضيّعت الفرصة.`);
+      }
     } else if (clsKey === 'blunder') {
       if (playedScore <= -MATE_SCORE + 50) {
         reasons.push(`⚠️ هذه النقلة سمحت للخصم بتنفيذ كش مات! قبل أي نقلة تأكد دائماً إن ملكك مش مكشوف لتهديد مباشر.`);
@@ -522,6 +541,7 @@
         book: ['آها! شغل نظري ومحفوظ، برافو عليك!'],
         inaccuracy: ['ممم... مش أسوأ حاجة، بس كان في أقوى من كده!', 'استنى شوية، فوتّ فرصة أحسن هنا!'],
         mistake: ['آخ! غلطة واضحة شوية، خلي بالك من الموقف!', 'أوه لا! دي سابت للخصم نفس يتنفس فيه!'],
+        miss: ['أوووه! ضيّعت فرصة ذهبية يا كابتن (ميس)!', 'آه دي كانت هتكسبك الجيم! فوّت ضربة واضحة!'],
         blunder: ['يا نهار أبيض! إيه البلندر التاريخي ده؟!', 'لا لا لا! وقفت قلب الكمبيوتر من الصدمة!', 'إيه ده يا كابتن؟ سيبتله القطعة هدية على طبق من ذهب!']
       },
       reactionsEn: {
@@ -557,6 +577,10 @@
         mistake: [
           'Ouch! That is a mistake. You just gave your opponent real counterplay!',
           'Careful! That hurts your position. Always check threats first!'
+        ],
+        miss: [
+          'That was a MISS! You had a huge tactical shot right there!',
+          'Oh no, you missed the winning move! Look at the green arrow!'
         ],
         blunder: [
           'OH NO! That is a MASSIVE blunder! You just gave away material for free!',
@@ -685,7 +709,7 @@
     const coach = COACHES[coachId] || COACHES.levy;
     const list = (coach.reactionsEn && coach.reactionsEn[clsKey]) || [];
     let line = pickNoRepeat(`en_${coachId}_${clsKey}`, list) || 'Good move.';
-    if ((clsKey === 'blunder' || clsKey === 'mistake' || clsKey === 'inaccuracy') && bestSan && bestSan !== (playedMove && playedMove.san)) {
+    if ((clsKey === 'blunder' || clsKey === 'mistake' || clsKey === 'miss' || clsKey === 'inaccuracy') && bestSan && bestSan !== (playedMove && playedMove.san)) {
       line += ` The better move was ${bestSan}.`;
     } else if (playedMove && playedMove.isCheckmate) {
       line = 'CHECKMATE! Game over! What a finish!';
