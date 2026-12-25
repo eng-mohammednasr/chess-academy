@@ -2346,6 +2346,151 @@ body.hide-coords .coord-file {
   transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Dedicated Chess.com-style Game Review Side Page */
+.review-page-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rp-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(129, 182, 76, 0.2), rgba(20, 184, 166, 0.12));
+  border: 1px solid rgba(129, 182, 76, 0.45);
+}
+.rp-hero-sub { font-size: 12px; color: var(--muted); font-weight: 700; }
+.rp-hero-hint { font-size: 11.5px; color: #e2e8f0; margin-top: 2px; }
+.rp-acc-badge {
+  font-size: 22px;
+  font-weight: 900;
+  color: #86efac;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 6px 12px;
+  border-radius: 10px;
+  direction: ltr;
+  flex-shrink: 0;
+}
+.rp-mini-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.rp-mini-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 7px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  direction: ltr;
+}
+.rp-current-card {
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: rgba(15, 20, 26, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.rp-cur-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.rp-cur-move { font-size: 15px; font-weight: 900; direction: ltr; }
+.rp-cur-explain { font-size: 12.5px; line-height: 1.5; color: #e2e8f0; }
+.rp-cur-best { margin-top: 7px; font-size: 12px; color: #86efac; font-weight: 700; }
+.rp-controls {
+  display: flex;
+  gap: 5px;
+  direction: ltr;
+}
+.rp-ctrl-btn {
+  flex: 1;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.07);
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 9px 6px;
+  border-radius: 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, transform 0.08s ease;
+}
+.rp-ctrl-btn:hover { background: rgba(255, 255, 255, 0.15); }
+.rp-ctrl-btn:active { transform: translateY(1px); }
+.rp-ctrl-btn.key {
+  background: linear-gradient(180deg, #95bb4a, #769656);
+  border-color: rgba(129, 182, 76, 0.8);
+  color: #fff;
+}
+.rp-progress-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.rp-moves-list {
+  max-height: 360px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 10px;
+  background: rgba(10, 14, 20, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.rp-move-row {
+  display: grid;
+  grid-template-columns: 32px 1fr 1fr;
+  gap: 4px;
+  align-items: center;
+}
+.rp-move-num {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.rp-move-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 700;
+  direction: ltr;
+  border: 1px solid transparent;
+  transition: background 0.12s ease;
+}
+.rp-move-cell:hover { background: rgba(255, 255, 255, 0.09); }
+.rp-move-cell.active {
+  background: rgba(129, 182, 76, 0.25);
+  border-color: rgba(129, 182, 76, 0.75);
+  color: #fff;
+}
+.rp-move-cell .rp-tag {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 6px;
+  color: #fff;
+  white-space: nowrap;
+}
+
 /* Chess.com-style King End-of-Game Badges (👑 Winner / # Checkmate / ½ Draw) */
 .king-end-badge {
   position: absolute;

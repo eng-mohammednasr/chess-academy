@@ -1680,6 +1680,7 @@
     applyAssistantVisibility();
     renderMoveHistory();
     renderEvalGraph();
+    if (window.__renderReviewPage) window.__renderReviewPage();
     renderBoard();
     updateEnginePanel();
     updateClockUI();
@@ -2181,6 +2182,7 @@
     updateOpeningBadge();
     renderMoveHistory();
     renderEvalGraph();
+    if (window.__renderReviewPage) window.__renderReviewPage();
     renderBoard();
     updateEnginePanel();
   }
@@ -2706,6 +2708,7 @@
     }
     renderMoveHistory();
     renderEvalGraph();
+    if (window.__renderReviewPage) window.__renderReviewPage();
     renderBoard();
     updateEnginePanel();
     updateClockUI();
@@ -2843,6 +2846,7 @@
     updateRetryMistakesUI();
     renderMoveHistory();
     renderEvalGraph();
+    if (window.__renderReviewPage) window.__renderReviewPage();
   }
 
   function openSummaryModal() {
@@ -4338,22 +4342,133 @@
       const title = ($('trapActiveTitle')?.textContent || 'موقف فخ').trim();
       playFenAgainstBot(state.game.fen(), title);
     });
+    const renderReviewPage = () => {
+      const list = $('rpMovesList');
+      if (!list) return;
+      const total = state.moveRecords.length;
+      const avg = state.playerAccList.length
+        ? (state.playerAccList.reduce((a, b) => a + b, 0) / state.playerAccList.length).toFixed(1) + '%'
+        : '—';
+      if ($('rpAccuracy')) $('rpAccuracy').textContent = avg;
+      if ($('rpMiniCounts')) {
+        const c = state.playerCounts;
+        const items = [
+          ['brilliant', '!!', '#14b8a6'],
+          ['great', '!', '#3b82f6'],
+          ['best', '★', '#22c55e'],
+          ['excellent', '✓', '#84cc16'],
+          ['book', '📖', '#d97706'],
+          ['tricky', '🪤', '#a855f7'],
+          ['inaccuracy', '?!', '#facc15'],
+          ['mistake', '?', '#f97316'],
+          ['miss', '✕', '#f43f5e'],
+          ['blunder', '??', '#ef4444']
+        ];
+        $('rpMiniCounts').innerHTML = items
+          .filter(([k]) => (c[k] || 0) > 0)
+          .map(([k, sym, col]) => `<span class="rp-mini-pill" style="color:${col};border-color:${col}55">${sym} ${c[k]}</span>`)
+          .join('');
+      }
+      const curIdx = state.reviewIdx === null ? total - 1 : state.reviewIdx;
+      if ($('rpProgressText')) $('rpProgressText').textContent = total ? `${Math.max(0, curIdx + 1)} / ${total}` : '0 / 0';
+      const curRec = curIdx >= 0 ? state.moveRecords[curIdx] : null;
+      if (curRec && curRec.analysis) {
+        const num = Math.floor(curIdx / 2) + 1;
+        const side = curRec.color === 'w' ? `${num}.` : `${num}...`;
+        const an = curRec.analysis;
+        const isMate = curRec.move.isCheckmate;
+        if ($('rpCurMove')) $('rpCurMove').textContent = `${side} ${curRec.move.san} (${curRec.color === state.playerColor ? 'أنت' : 'الخصم'})`;
+        if ($('rpCurBadge')) {
+          $('rpCurBadge').className = `class-badge ${isMate ? 'blunder' : an.cls.key}`;
+          $('rpCurBadge').style.background = isMate ? '#e11d48' : '';
+          $('rpCurBadge').textContent = isMate ? '# كش مات' : `${an.cls.symbol} ${an.cls.labelAr}`;
+        }
+        if ($('rpCurExplain')) $('rpCurExplain').textContent = an.explanationAr || '';
+        const showBest = an.bestSan && an.bestSan !== curRec.move.san && ['inaccuracy', 'mistake', 'miss', 'blunder'].includes(an.cls.key);
+        if ($('rpCurBest')) $('rpCurBest').classList.toggle('hidden', !showBest);
+        if (showBest && $('rpCurBestSan')) $('rpCurBestSan').textContent = an.bestSan;
+      }
+
+      const prevScroll = list.scrollTop;
+      let html = '';
+      for (let i = 0; i < total; i += 2) {
+        const num = Math.floor(i / 2) + 1;
+        const mkCell = (idx) => {
+          const rec = state.moveRecords[idx];
+          if (!rec) return '<div></div>';
+          const an = rec.analysis;
+          const isMate = rec.move.isCheckmate;
+          const tagSym = isMate ? '# مات' : (an ? `${an.cls.symbol} ${an.cls.labelAr}` : '—');
+          const tagCol = isMate ? '#e11d48' : (an ? an.cls.color : '#475569');
+          const active = curIdx === idx ? 'active' : '';
+          return `<div class="rp-move-cell ${active}" data-rpidx="${idx}"><span>${rec.move.san}</span><span class="rp-tag" style="background:${tagCol}">${tagSym}</span></div>`;
+        };
+        html += `<div class="rp-move-row"><div class="rp-move-num">${num}.</div>${mkCell(i)}${mkCell(i + 1)}</div>`;
+      }
+      list.innerHTML = html || '<div class="empty-hint">لا توجد نقلات للمراجعة.</div>';
+      list.scrollTop = prevScroll;
+      list.querySelectorAll('.rp-move-cell').forEach(el => {
+        el.addEventListener('click', () => {
+          const idx = parseInt(el.dataset.rpidx, 10);
+          jumpToReview(idx);
+          renderReviewPage();
+        });
+      });
+      const activeEl = list.querySelector('.rp-move-cell.active');
+      if (activeEl) {
+        const top = activeEl.offsetTop - list.offsetTop;
+        const bot = top + activeEl.offsetHeight;
+        if (top < list.scrollTop) list.scrollTop = Math.max(0, top - 8);
+        else if (bot > list.scrollTop + list.clientHeight) list.scrollTop = bot - list.clientHeight + 8;
+      }
+    };
+
+    window.__renderReviewPage = renderReviewPage;
+
     const startInteractiveGameReview = () => {
       if (!state.moveRecords.length) return;
       if (state.gameMode === 'online') state.onlineGameEnded = true;
+      ensureFullGameAnalysis();
       $('summaryModal')?.classList.add('hidden');
-      const vp = $('view-play');
-      if (vp) vp.setAttribute('data-active-sptab', 'game');
-      document.querySelectorAll('#sideSubTabs .side-subtab').forEach(b => {
-        b.classList.toggle('active', b.dataset.sptab === 'game');
-      });
+      $('view-play')?.classList.remove('active');
+      $('view-review')?.classList.add('active');
       applyAssistantVisibility();
-      $('gameReviewBar')?.classList.remove('hidden');
       const keySet = new Set(['brilliant', 'great', 'tricky', 'miss', 'mistake', 'blunder']);
       const firstKey = state.moveRecords.findIndex(r => r.analysis && keySet.has(r.analysis.cls.key));
       jumpToReview(firstKey >= 0 ? firstKey : 0);
-      showBanner('⭐ وضع Game Review التفاعلي شغال — تنقّل بين النقلات أو اضغط «لحظة مهمة»!', '#81b64c', 3500);
+      renderReviewPage();
     };
+
+    const closeReviewPage = () => {
+      $('view-review')?.classList.remove('active');
+      $('view-play')?.classList.add('active');
+      $('gameReviewBar')?.classList.add('hidden');
+      jumpToReview(null);
+    };
+
+    if ($('btnCloseReviewPage')) $('btnCloseReviewPage').addEventListener('click', closeReviewPage);
+    if ($('btnRpFirst')) $('btnRpFirst').addEventListener('click', () => { jumpToReview(0); renderReviewPage(); });
+    if ($('btnRpLast')) $('btnRpLast').addEventListener('click', () => { jumpToReview(state.moveRecords.length - 1); renderReviewPage(); });
+    if ($('btnRpPrev')) $('btnRpPrev').addEventListener('click', () => {
+      const cur = state.reviewIdx === null ? state.moveRecords.length - 1 : state.reviewIdx;
+      jumpToReview(Math.max(0, cur - 1));
+      renderReviewPage();
+    });
+    if ($('btnRpNext')) $('btnRpNext').addEventListener('click', () => {
+      const cur = state.reviewIdx === null ? -1 : state.reviewIdx;
+      jumpToReview(Math.min(state.moveRecords.length - 1, cur + 1));
+      renderReviewPage();
+    });
+    if ($('btnRpKey')) $('btnRpKey').addEventListener('click', () => {
+      const keySet = new Set(['brilliant', 'great', 'tricky', 'miss', 'mistake', 'blunder']);
+      const start = state.reviewIdx === null ? 0 : state.reviewIdx + 1;
+      let nextIdx = -1;
+      for (let i = start; i < state.moveRecords.length; i++) {
+        if (state.moveRecords[i].analysis && keySet.has(state.moveRecords[i].analysis.cls.key)) { nextIdx = i; break; }
+      }
+      if (nextIdx < 0) nextIdx = state.moveRecords.findIndex(r => r.analysis && keySet.has(r.analysis.cls.key));
+      if (nextIdx >= 0) { jumpToReview(nextIdx); renderReviewPage(); }
+    });
 
     if ($('summaryStartWalkthroughBtn')) $('summaryStartWalkthroughBtn').addEventListener('click', startInteractiveGameReview);
     if ($('btnGrbPrev')) $('btnGrbPrev').addEventListener('click', () => {
@@ -4388,15 +4503,17 @@
     document.addEventListener('keydown', (e) => {
       if (state.view !== 'play' || !state.moveRecords.length) return;
       if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
-      if ($('gameReviewBar')?.classList.contains('hidden') && state.reviewIdx === null) return;
+      if (!$('view-review')?.classList.contains('active') && $('gameReviewBar')?.classList.contains('hidden') && state.reviewIdx === null) return;
       if (e.key === 'ArrowRight') {
         e.preventDefault();
         const cur = state.reviewIdx === null ? -1 : state.reviewIdx;
         jumpToReview(Math.min(state.moveRecords.length - 1, cur + 1));
+        renderReviewPage();
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         const cur = state.reviewIdx === null ? state.moveRecords.length - 1 : state.reviewIdx;
         jumpToReview(Math.max(0, cur - 1));
+        renderReviewPage();
       }
     });
 

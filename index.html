@@ -782,6 +782,53 @@
             </div>
           </div>
         </div>
+
+        <!-- View: Dedicated Chess.com-style Game Review Side Page -->
+        <div class="panel-view" id="view-review">
+          <div class="panel-card review-page-card">
+            <div class="card-header">
+              <h2>⭐ مراجعة المباراة</h2>
+              <button class="btn-tiny ghost-tiny" id="btnCloseReviewPage" type="button">✖ خروج</button>
+            </div>
+
+            <div class="rp-hero">
+              <div>
+                <div class="rp-hero-sub">دقتك في المباراة</div>
+                <div class="rp-hero-hint" id="rpAdviceText">تنقّل بين النقلات لمعرفة نوع كل نقلة والبديل الأفضل</div>
+              </div>
+              <div class="rp-acc-badge" id="rpAccuracy">—</div>
+            </div>
+
+            <div class="rp-mini-counts" id="rpMiniCounts"></div>
+
+            <!-- Active Move Explanation Card -->
+            <div class="rp-current-card" id="rpCurrentCard">
+              <div class="rp-cur-top">
+                <strong class="rp-cur-move" id="rpCurMove">اختر نقلة</strong>
+                <span class="class-badge neutral" id="rpCurBadge">—</span>
+              </div>
+              <div class="rp-cur-explain" id="rpCurExplain">استخدم الأزرار أو الأسهم (← / →) للتنقل بين النقلات.</div>
+              <div class="rp-cur-best hidden" id="rpCurBest">النقلة الأفضل: <span class="mono-pill" id="rpCurBestSan"></span></div>
+            </div>
+
+            <!-- Easy Big Controls -->
+            <div class="rp-controls">
+              <button class="rp-ctrl-btn" id="btnRpFirst" type="button" title="البداية">⏮</button>
+              <button class="rp-ctrl-btn" id="btnRpPrev" type="button" title="السابق">◀ السابق</button>
+              <button class="rp-ctrl-btn key" id="btnRpKey" type="button" title="اللحظة المهمة التالية">🔑 مهمة</button>
+              <button class="rp-ctrl-btn" id="btnRpNext" type="button" title="التالي">التالي ▶</button>
+              <button class="rp-ctrl-btn" id="btnRpLast" type="button" title="النهاية">⏭</button>
+            </div>
+
+            <div class="rp-progress-row">
+              <span id="rpProgressText" dir="ltr">0 / 0</span>
+              <span class="muted">اضغط على أي نقلة بالأسفل للانتقال إليها</span>
+            </div>
+
+            <!-- Full Scrollable Moves List with Classification Badge on Every Move -->
+            <div class="rp-moves-list" id="rpMovesList"></div>
+          </div>
+        </div>
       </aside>
     </main>
   </div>
