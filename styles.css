@@ -1913,6 +1913,35 @@ body.hide-coords .coord-file {
   color: var(--muted);
 }
 
+/* Interactive Chess.com-style Game Review Bar */
+.game-review-bar {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(129, 182, 76, 0.22), rgba(20, 184, 166, 0.14));
+  border: 1.5px solid rgba(129, 182, 76, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.grb-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.grb-actions {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.grb-actions button {
+  flex: 1;
+  white-space: nowrap;
+}
+.grb-actions #btnGrbExit {
+  flex: 0 0 34px;
+}
+
 /* Clean Side-Panel Sub-Tabs (declutters the play panel into Game / Bots / Analysis / Online) */
 .side-subtabs {
   display: grid;

@@ -363,6 +363,20 @@
             <div class="bots-grid" id="botsGrid"></div>
           </div>
 
+          <!-- Interactive Chess.com-style Game Review Bar -->
+          <div class="game-review-bar hidden" id="gameReviewBar" data-sp-tab="game">
+            <div class="grb-top">
+              <strong>⭐ Game Review</strong>
+              <span class="mini-tag" id="grbProgressTag">1 / 1</span>
+            </div>
+            <div class="grb-actions">
+              <button class="btn-tiny ghost-tiny" id="btnGrbPrev" type="button">◀ السابق</button>
+              <button class="btn-tiny" id="btnGrbKey" type="button" style="background:#81b64c;color:#fff;">🔑 لحظة مهمة</button>
+              <button class="btn-tiny ghost-tiny" id="btnGrbNext" type="button">التالي ▶</button>
+              <button class="btn-tiny ghost-tiny" id="btnGrbExit" type="button" title="إنهاء المراجعة">✖</button>
+            </div>
+          </div>
+
           <!-- Coach Feedback Card -->
           <div class="panel-card coach-card" id="coachCard" data-sp-tab="game">
             <div class="coach-header">
@@ -790,9 +804,10 @@
       </div>
       <div id="summaryContent"></div>
       <div class="btn-row" style="margin-top: 16px;">
-        <button class="btn-primary" id="summaryNewGameBtn">مباراة جديدة</button>
+        <button class="btn-primary" id="summaryStartWalkthroughBtn" type="button" style="background:linear-gradient(180deg,#95bb4a,#769656);">▶ ابدأ المراجعة التفاعلية</button>
         <button class="btn-secondary" id="summaryDeepReviewBtn" type="button" title="تحليل كل نقلة في المباراة بـ Stockfish 10 لدقة أعلى">🧠 مراجعة Stockfish</button>
         <button class="btn-secondary" id="summaryRetryMistakesBtn">🔧 صحح غلطاتك</button>
+        <button class="btn-secondary" id="summaryNewGameBtn">مباراة جديدة</button>
         <button class="btn-secondary" id="summaryCloseBtn2">إغلاق</button>
       </div>
     </div>

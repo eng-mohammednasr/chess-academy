@@ -2660,17 +2660,20 @@
         const rec = state.moveRecords[state.reviewIdx];
         state.lastMove = rec.move;
         if (rec.analysis) {
-          state.badgeOverlay = { sq: rec.move.to, symbol: rec.analysis.cls.symbol, color: rec.analysis.cls.color };
-          if (rec.analysis.cls.key === 'blunder' || rec.analysis.cls.key === 'mistake') {
-            state.arrows.push({ from: rec.move.from, to: rec.move.to, color: '#ef4444' });
+          state.badgeOverlay = { sq: rec.move.to, key: rec.analysis.cls.key, symbol: rec.analysis.cls.symbol, color: rec.analysis.cls.color };
+          if (rec.analysis.cls.key === 'blunder' || rec.analysis.cls.key === 'mistake' || rec.analysis.cls.key === 'miss') {
+            state.arrows.push({ from: rec.move.from, to: rec.move.to, color: rec.analysis.cls.color });
             if (rec.analysis.bestMove) {
               state.arrows.push({ from: rcToSq(rec.analysis.bestMove.fromR, rec.analysis.bestMove.fromC), to: rcToSq(rec.analysis.bestMove.toR, rec.analysis.bestMove.toC), color: '#22c55e' });
             }
+          } else if (rec.analysis.cls.key === 'brilliant' || rec.analysis.cls.key === 'tricky') {
+            state.arrows.push({ from: rec.move.from, to: rec.move.to, color: rec.analysis.cls.color });
           }
           $('coachClassBadge').className = `class-badge ${rec.analysis.cls.key}`;
           $('coachClassBadge').textContent = `${rec.analysis.cls.symbol} ${rec.analysis.cls.labelAr}`;
           $('coachMoveLine').textContent = `مراجعة نقلة #${state.reviewIdx + 1}: ${rec.move.san}`;
           $('coachExplanation').textContent = rec.analysis.explanationAr;
+          if ($('grbProgressTag')) $('grbProgressTag').textContent = `${state.reviewIdx + 1} / ${state.moveRecords.length}`;
         } else {
           state.badgeOverlay = null;
           $('coachClassBadge').className = 'class-badge neutral';
@@ -4247,33 +4250,85 @@
       const title = ($('trapActiveTitle')?.textContent || 'موقف فخ').trim();
       playFenAgainstBot(state.game.fen(), title);
     });
+    const startInteractiveGameReview = () => {
+      if (!state.moveRecords.length) return;
+      $('summaryModal')?.classList.add('hidden');
+      const vp = $('view-play');
+      if (vp) vp.setAttribute('data-active-sptab', 'game');
+      document.querySelectorAll('#sideSubTabs .side-subtab').forEach(b => {
+        b.classList.toggle('active', b.dataset.sptab === 'game');
+      });
+      $('gameReviewBar')?.classList.remove('hidden');
+      const keySet = new Set(['brilliant', 'great', 'tricky', 'miss', 'mistake', 'blunder']);
+      const firstKey = state.moveRecords.findIndex(r => r.analysis && keySet.has(r.analysis.cls.key));
+      jumpToReview(firstKey >= 0 ? firstKey : 0);
+      showBanner('⭐ وضع Game Review التفاعلي شغال — تنقّل بين النقلات أو اضغط «لحظة مهمة»!', '#81b64c', 3500);
+    };
+
+    if ($('summaryStartWalkthroughBtn')) $('summaryStartWalkthroughBtn').addEventListener('click', startInteractiveGameReview);
+    if ($('btnGrbPrev')) $('btnGrbPrev').addEventListener('click', () => {
+      if (!state.moveRecords.length) return;
+      const cur = state.reviewIdx === null ? state.moveRecords.length - 1 : state.reviewIdx;
+      jumpToReview(Math.max(0, cur - 1));
+    });
+    if ($('btnGrbNext')) $('btnGrbNext').addEventListener('click', () => {
+      if (!state.moveRecords.length) return;
+      const cur = state.reviewIdx === null ? -1 : state.reviewIdx;
+      jumpToReview(Math.min(state.moveRecords.length - 1, cur + 1));
+    });
+    if ($('btnGrbKey')) $('btnGrbKey').addEventListener('click', () => {
+      const keySet = new Set(['brilliant', 'great', 'tricky', 'miss', 'mistake', 'blunder']);
+      const start = state.reviewIdx === null ? 0 : state.reviewIdx + 1;
+      let nextIdx = -1;
+      for (let i = start; i < state.moveRecords.length; i++) {
+        if (state.moveRecords[i].analysis && keySet.has(state.moveRecords[i].analysis.cls.key)) { nextIdx = i; break; }
+      }
+      if (nextIdx < 0) {
+        nextIdx = state.moveRecords.findIndex(r => r.analysis && keySet.has(r.analysis.cls.key));
+      }
+      if (nextIdx >= 0) jumpToReview(nextIdx);
+      else showBanner('ℹ️ لا توجد لحظات حاسمة أخرى — كل نقلاتك مستقرة!', '#81b64c', 2500);
+    });
+    if ($('btnGrbExit')) $('btnGrbExit').addEventListener('click', () => {
+      $('gameReviewBar')?.classList.add('hidden');
+      jumpToReview(null);
+    });
+
     if ($('summaryDeepReviewBtn')) $('summaryDeepReviewBtn').addEventListener('click', () => {
       if (!state.moveRecords.length) return;
       if (!window.StockfishBridge || !window.StockfishBridge.isAvailable()) {
-        showBanner('⚠️ Stockfish 10 غير متاح حالياً — تم عرض مراجعة المحرك المحلي.', '#f59e0b', 3500);
+        startInteractiveGameReview();
         return;
       }
       const btn = $('summaryDeepReviewBtn');
       const total = state.moveRecords.length;
       btn.disabled = true;
       let idx = 0;
+      const finish = () => {
+        btn.disabled = false;
+        btn.textContent = '🧠 مراجعة Stockfish';
+        updateStatsUI();
+        renderMoveHistory();
+        renderEvalGraph();
+        startInteractiveGameReview();
+      };
       const step = () => {
-        if (idx >= total) {
-          btn.disabled = false;
-          btn.textContent = '✅ تمت مراجعة Stockfish';
-          updateStatsUI();
-          renderMoveHistory();
-          renderEvalGraph();
-          openSummaryModal();
-          setTimeout(() => { if ($('summaryDeepReviewBtn')) $('summaryDeepReviewBtn').textContent = '🧠 مراجعة Stockfish'; }, 2500);
-          return;
-        }
+        if (idx >= total) { finish(); return; }
         btn.textContent = `⏳ جاري التحليل (${idx + 1}/${total})...`;
         const rec = state.moveRecords[idx];
         const fen = rec.fenAfter;
         const curIdx = idx;
         idx++;
-        window.StockfishBridge.analyzeTopLines(fen, 8, 1, (pvList) => {
+        if (rec.move && rec.move.isCheckmate) {
+          rec.evalWhite = rec.color === 'w' ? MATE_SCORE : -MATE_SCORE;
+          setTimeout(step, 5);
+          return;
+        }
+        let settled = false;
+        const proceed = (pvList) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
           if (pvList && pvList[0]) {
             rec.evalWhite = pvList[0].scoreWhite;
             if (curIdx > 0 && state.moveRecords[curIdx - 1] && typeof state.moveRecords[curIdx - 1].evalWhite === 'number') {
@@ -4285,8 +4340,10 @@
               }
             }
           }
-          setTimeout(step, 15);
-        });
+          setTimeout(step, 10);
+        };
+        const timer = setTimeout(() => proceed(null), 1800);
+        window.StockfishBridge.analyzeTopLines(fen, 8, 1, proceed);
       };
       step();
     });
