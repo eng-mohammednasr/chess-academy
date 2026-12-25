@@ -1130,6 +1130,7 @@ select {
   gap: 5px;
   margin-bottom: 8px;
   direction: ltr;
+  flex-wrap: nowrap;
 }
 
 .review-status {
@@ -1138,6 +1139,10 @@ select {
   font-weight: 700;
   margin-left: auto;
   direction: rtl;
+  white-space: nowrap;
+  min-width: 82px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .move-cell.clickable-move {

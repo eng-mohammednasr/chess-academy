@@ -2763,6 +2763,7 @@
       };
       html += `<div class="move-row"><div class="move-num">${num}.</div>${cell(w, i)}${cell(b, i + 1)}</div>`;
     }
+    const prevScroll = list.scrollTop;
     list.innerHTML = html;
     list.querySelectorAll('.clickable-move').forEach(el => {
       el.addEventListener('click', () => {
@@ -2770,7 +2771,19 @@
         jumpToReview(idx === state.moveRecords.length - 1 ? null : idx);
       });
     });
-    if (state.reviewIdx === null) list.scrollTop = list.scrollHeight;
+    if (state.reviewIdx === null) {
+      list.scrollTop = list.scrollHeight;
+    } else {
+      list.scrollTop = prevScroll;
+      const activeEl = list.querySelector('.active-review');
+      if (activeEl) {
+        const top = activeEl.offsetTop - list.offsetTop;
+        const bottom = top + activeEl.offsetHeight;
+        if (top < list.scrollTop) list.scrollTop = Math.max(0, top - 8);
+        else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight + 8;
+      }
+    }
+    if ($('moveCountText')) $('moveCountText').textContent = `${state.moveRecords.length} نقلة`;
   }
 
   function ensureFullGameAnalysis() {
