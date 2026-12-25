@@ -648,14 +648,19 @@
     return delta;
   }
 
-  function highlightAvailableBrilliantMove() {
+  function highlightAvailableBrilliantMove(showEmptyToast = false) {
     if (state.view !== 'play' || isOnlineFairPlayLocked() || state.game.getStatus().over) return false;
-    const moves = state.game.generateLegalMoves(state.game.turn);
+    // Fast single-pass scan using analyzePosition once!
+    const scored = analyzePosition(state.game, 2);
+    if (!scored || scored.length === 0) return false;
+    const bestScore = scored[0].score;
     const prevKey = state.game.history.map(h => h.move.uci).join(' ');
-    for (const m of moves) {
-      if (m.captured) continue;
+    const candidates = scored.filter(e => (bestScore - e.score) <= 35 && e.score >= 120).slice(0, 6);
+
+    for (const cand of candidates) {
+      const m = cand.move;
       const gAfter = state.game.clone();
-      const ex = gAfter.makeMoveObj(m);
+      const ex = gAfter.makeMove(m.fromR, m.fromC, m.toR, m.toC, m.promo || 'q');
       if (!ex) continue;
       const an = classifyMove(state.game, ex, gAfter, prevKey);
       if (an && an.cls.key === 'brilliant') {
@@ -664,10 +669,14 @@
         renderArrows();
         renderBadgeOverlay();
         playSound('brilliant');
-        updateBotSpeech('brilliant', 'في نقلة بريلينت (!!) قدامك دلوقتي! شوف السهم الأزرق الفاتح! 🔥');
+        updateBotSpeech('brilliant', `في نقلة بريلينت (!!) قدامك دلوقتي (${ex.san})! شوف السهم الأزرق الفاتح! 🔥`);
         if ($('coachExplanation')) $('coachExplanation').textContent = an.explanationAr;
+        showBanner(`!! توجد نقلة بريلينت متاحة الآن: ${ex.san} — شوف السهم!`, '#14b8a6', 3500);
         return true;
       }
+    }
+    if (showEmptyToast) {
+      showBanner('ℹ️ مفيش نقلة بريلينت (!!) في الموقف الحالي — هظهرلك سهم تلقائي أول ما تظهر واحدة!', '#14b8a6', 3000);
     }
     return false;
   }
@@ -1898,7 +1907,12 @@
           renderMoveHistory();
           renderEvalGraph();
           updateEvalBar(aiAnalysis.evalAfterWhite);
-          if (!overNow) setTimeout(() => updateEnginePanel(), 25);
+          if (!overNow) setTimeout(() => {
+            updateEnginePanel();
+            if (state.showBrilliantOnly && state.game.turn === state.playerColor) {
+              highlightAvailableBrilliantMove(false);
+            }
+          }, 25);
         }, 20);
 
         if (!overNow) {
@@ -3530,7 +3544,7 @@
         renderMoveHistory();
         if (key === 'showBrilliantOnly' && state.showBrilliantOnly) {
           state.arrows = [];
-          const found = highlightAvailableBrilliantMove();
+          const found = highlightAvailableBrilliantMove(true);
           if (!found) renderArrows();
         } else if (key === 'showMoveEval' && !state.showMoveEval) {
           stopCoachAudio();

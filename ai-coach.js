@@ -407,10 +407,11 @@
     const bookEntry = OPENING_BOOK[prevHistoryKey];
     const isBook = !!(bookEntry && bookEntry.moves.includes(playedUci));
 
-    // Check if player sacrificed material (moved piece into attack / undefended)
+    // Check if player sacrificed material (quiet sacrifice OR sacrificing a higher-value piece on a lesser target like Bxh7+, Qxf7+, Rxf6+)
     const hangingAfter = findHangingPiecesAfterMove(gameAfter, color);
     const movedPieceHanging = hangingAfter.find(h => h.r === playedMove.toR && h.c === playedMove.toC);
-    const isSacrifice = !!(movedPieceHanging && movedPieceHanging.val >= 300 && !playedMove.captured);
+    const capturedVal = playedMove.captured ? (PIECE_VALUE[playedMove.captured] || 0) : 0;
+    const isSacrifice = !!(movedPieceHanging && movedPieceHanging.val >= 300 && movedPieceHanging.val > capturedVal);
 
     // Check if this move sets a tricky trap (poisoned piece / tempting capture loses big!)
     const trapInfo = (!playedMove.isCheckmate && cpLoss <= 160 && playedScore >= -180)
@@ -423,7 +424,7 @@
       clsKey = 'best';
     } else if (isBook && cpLoss <= 55) {
       clsKey = 'book';
-    } else if (isSacrifice && cpLoss <= 30 && playedScore >= 180) {
+    } else if (isSacrifice && cpLoss <= 35 && playedScore >= 120) {
       clsKey = 'brilliant';
     } else if (trapInfo && cpLoss <= 160 && (trapInfo.isBaitPiece || trapInfo.swingCp >= 300)) {
       clsKey = 'tricky';
