@@ -797,7 +797,7 @@
   }
 
   const _lastClipVariant = {};
-  const VARIED_LEVY_KEYS = new Set(['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'blunder']);
+  const VARIED_LEVY_KEYS = new Set(['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'tricky', 'inaccuracy', 'mistake', 'miss', 'blunder']);
 
   function pickClipPath(coachId, clipKey) {
     if (coachId === 'levy' && VARIED_LEVY_KEYS.has(clipKey)) {
@@ -859,30 +859,11 @@
     try {
       if (!('speechSynthesis' in window)) return;
       cachedVoices = window.speechSynthesis.getVoices() || [];
-      populateVoiceSelect();
     } catch (_) {}
   }
   if ('speechSynthesis' in window) {
     loadVoices();
     window.speechSynthesis.onvoiceschanged = loadVoices;
-  }
-
-  function populateVoiceSelect() {
-    const sel = $('voiceSelect');
-    if (!sel) return;
-    const prev = state.voiceName || sel.value;
-    sel.innerHTML = `<option value="">أفضل صوت تلقائي (${state.voiceLang === 'en' ? 'English' : 'العربية'})</option>`;
-    const relevant = cachedVoices.filter(v =>
-      state.voiceLang === 'en' ? /^en/i.test(v.lang) : /^ar/i.test(v.lang)
-    );
-    const list = relevant.length ? relevant : cachedVoices;
-    list.forEach(v => {
-      const opt = document.createElement('option');
-      opt.value = v.name;
-      opt.textContent = `${v.name} (${v.lang})`;
-      if (v.name === prev) opt.selected = true;
-      sel.appendChild(opt);
-    });
   }
 
   function cleanTextForSpeech(text) {
@@ -963,11 +944,6 @@
       vBtn.textContent = state.voiceOn ? '🗣️ صوت الكوتش: شغال' : '🔇 صوت الكوتش: مكتوم';
       vBtn.classList.toggle('muted', !state.voiceOn);
     }
-    const langBtn = $('btnVoiceLang');
-    if (langBtn) {
-      langBtn.textContent = state.voiceLang === 'en' ? '🌐 EN' : '🌐 AR';
-    }
-    populateVoiceSelect();
   }
 
   // DOM helpers
@@ -3493,17 +3469,6 @@
       updateCoachHeaderUI();
     });
 
-    if ($('btnVoiceLang')) $('btnVoiceLang').addEventListener('click', () => {
-      state.voiceLang = 'en';
-      saveProgress();
-      updateCoachHeaderUI();
-    });
-
-    if ($('voiceSelect')) $('voiceSelect').addEventListener('change', (e) => {
-      state.voiceName = e.target.value;
-      saveProgress();
-    });
-
     $('btnReplayVoice').addEventListener('click', () => {
       const coach = COACHES[state.coachId] || COACHES.levy;
       playOfflineClip(state.coachId, state.lastClipKey || 'intro', state.lastSpokenText || coach.introEn, true);
@@ -4216,6 +4181,57 @@
     if ($('btnPuzzlePlayBot')) $('btnPuzzlePlayBot').addEventListener('click', () => {
       const p = PUZZLES[state.activePuzzleIdx];
       if (p) playFenAgainstBot(p.fen, p.title);
+    });
+    if ($('btnOpeningPlayBot')) $('btnOpeningPlayBot').addEventListener('click', () => {
+      const title = ($('openingActiveTitle')?.textContent || 'موقف افتتاحي').trim();
+      playFenAgainstBot(state.game.fen(), title);
+    });
+    if ($('btnTrapPlayBot')) $('btnTrapPlayBot').addEventListener('click', () => {
+      const title = ($('trapActiveTitle')?.textContent || 'موقف فخ').trim();
+      playFenAgainstBot(state.game.fen(), title);
+    });
+    if ($('summaryDeepReviewBtn')) $('summaryDeepReviewBtn').addEventListener('click', () => {
+      if (!state.moveRecords.length) return;
+      if (!window.StockfishBridge || !window.StockfishBridge.isAvailable()) {
+        showBanner('⚠️ Stockfish 10 غير متاح حالياً — تم عرض مراجعة المحرك المحلي.', '#f59e0b', 3500);
+        return;
+      }
+      const btn = $('summaryDeepReviewBtn');
+      const total = state.moveRecords.length;
+      btn.disabled = true;
+      let idx = 0;
+      const step = () => {
+        if (idx >= total) {
+          btn.disabled = false;
+          btn.textContent = '✅ تمت مراجعة Stockfish';
+          updateStatsUI();
+          renderMoveHistory();
+          renderEvalGraph();
+          openSummaryModal();
+          setTimeout(() => { if ($('summaryDeepReviewBtn')) $('summaryDeepReviewBtn').textContent = '🧠 مراجعة Stockfish'; }, 2500);
+          return;
+        }
+        btn.textContent = `⏳ جاري التحليل (${idx + 1}/${total})...`;
+        const rec = state.moveRecords[idx];
+        const fen = rec.fenAfter;
+        const curIdx = idx;
+        idx++;
+        window.StockfishBridge.analyzeTopLines(fen, 8, 1, (pvList) => {
+          if (pvList && pvList[0]) {
+            rec.evalWhite = pvList[0].scoreWhite;
+            if (curIdx > 0 && state.moveRecords[curIdx - 1] && typeof state.moveRecords[curIdx - 1].evalWhite === 'number') {
+              const prevW = state.moveRecords[curIdx - 1].evalWhite;
+              const delta = rec.color === 'w' ? (prevW - rec.evalWhite) : (rec.evalWhite - prevW);
+              if (rec.analysis) {
+                rec.analysis.evalAfterWhite = rec.evalWhite;
+                rec.analysis.cpLoss = Math.max(0, Math.round(delta));
+              }
+            }
+          }
+          setTimeout(step, 15);
+        });
+      };
+      step();
     });
     if ($('btnPlayModVsBot')) $('btnPlayModVsBot').addEventListener('click', () => {
       const fen = ($('mpFen') && $('mpFen').value.trim()) || state.game.fen();
